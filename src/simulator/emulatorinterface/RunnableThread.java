@@ -4,22 +4,30 @@
 
 package emulatorinterface;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.TreeMap;
 import java.util.Vector;
+import java.util.zip.GZIPInputStream;
 
 import main.ArchitecturalComponent;
+import main.CustomObjectPool;
 import main.Main;
 import memorysystem.Cache;
 import memorysystem.MemorySystem;
 import pipeline.PipelineInterface;
+import pipeline.outoforder.OutOrderExecutionEngine;
 import config.CommunicationType;
 import config.EmulatorConfig;
 import config.EmulatorType;
 import config.MainMemoryConfig;
+import config.SimulationConfig;
 import config.SystemConfig;
 import emulatorinterface.ThreadBlockState.blockState;
 import emulatorinterface.communication.Encoding;
@@ -32,9 +40,13 @@ import emulatorinterface.translator.x86.objparser.ObjParser;
 import generic.BarrierTable;
 import generic.CircularPacketQueue;
 import generic.Core;
+import generic.CustomInstructionPool;
 import generic.GenericCircularQueue;
 import generic.GlobalClock;
 import generic.Instruction;
+import generic.Operand;
+import generic.OperandType;
+import generic.OperationType;
 import generic.Statistics;
 
 /* MaxNumThreads threads are created from this class. Each thread
@@ -56,7 +68,7 @@ public class RunnableThread implements Encoding, Runnable {
 	static EmulatorThreadState[] emulatorThreadState;// = new EmulatorThreadState[EMUTHREADS];
 	static ThreadBlockState[] threadBlockState;//=new ThreadBlockState[EMUTHREADS];
 	GenericCircularQueue<Instruction>[] inputToPipeline;
-	FileWrite obj=new FileWrite(1,EmulatorConfig.basenameForTraceFiles);
+	//FileWrite obj=new FileWrite(1,EmulatorConfig.basenameForTraceFiles);
 	// static long ignoredInstructions = 0;
 
 	// QQQ re-arrange packets for use by translate instruction.
@@ -86,7 +98,8 @@ public class RunnableThread implements Encoding, Runnable {
 	long RAMclock;
 	long CoreClock;
 
-
+	BufferedReader[] traceReaders;
+	boolean[] tracesDoneReading;
 
 	/*
 	 * This keeps on reading from the appropriate index in the shared memory
@@ -95,205 +108,361 @@ public class RunnableThread implements Encoding, Runnable {
 	 * break if the threads which started do not call threadfini in the PIN (in
 	 * case of unclean termination). Although the problem is easily fixable.
 	 */
+	Operand retOp(String str1, String str2){
+		//System.out.println(str1.substring(1, str1.length()-1)+" "+str2);
+		Operand op= new Operand(OperandType.valueOf(str1.substring(1, str1.length()-1)),Long.parseLong(str2));
+		return op;
+	}
 	public void run() {
 
-		// create pool for emulator packets
-		ArrayList<CircularPacketQueue> fromEmulatorAll = new ArrayList<CircularPacketQueue>(EMUTHREADS);
-		for(int i=0; i<EMUTHREADS; i++) {
-			CircularPacketQueue fromEmulator = new CircularPacketQueue(SharedMem.COUNT);
-			fromEmulatorAll.add(fromEmulator);
-		}
-		
-		if(printIPTrace==true) {
-			numShmWrites = new long
-				[SystemConfig.maxNumJavaThreads*SystemConfig.numEmuThreadsPerJavaThread];
-		}
-		
-		Packet pnew = new Packet();
-		
-		boolean allover = false;
-		//boolean emulatorStarted = false;
+		if (EmulatorConfig.emulatorType == EmulatorType.none
+				&& EmulatorConfig.communicationType == CommunicationType.file) {
+			//trace-file based simulation
 
-		// start gets reinitialized when the program actually starts
-		//Main.setStartTime(System.currentTimeMillis());
-		EmulatorThreadState threadParam;
-		// keep on looping till there is something to read. iterates on the
-		// emulator threads from which it has to read.
-		// tid is java thread id
-		// tidEmu is the local notion of pin threads for the current java thread
-		// tidApp is the actual tid of a pin thread
-		
-		while (true) {
+			for(int core = 0; core < maxCoreAssign; core++)
+			{
+				ArchitecturalComponent.getCore(core).getExecEngine().setExecutionBegun(true);
+			}
 			
-			
-			for (int tidEmulator = 0; tidEmulator < EMUTHREADS ; tidEmulator++) {
-
-				CircularPacketQueue fromEmulator = fromEmulatorAll.get(tidEmulator);
-				
-				threadParam = emulatorThreadState[tidEmulator];
-
-				// Thread is halted on a barrier or a sleep
-				if (threadParam.halted /*|| thread.finished*/) {
-					continue;        //one bug need to be fixed to remove this comment
-				}
-				
-				int tidApplication = javaTid * EMUTHREADS + tidEmulator;
-				int numReads = 0;
-				long v = 0;
-				
-				// add outstanding micro-operations to input to pipeline
-				if (threadParam.outstandingMicroOps.isEmpty() == false) {
-					if(threadParam.outstandingMicroOps.size()<inputToPipeline[tidEmulator].spaceLeft()) {
-						while(threadParam.outstandingMicroOps.isEmpty() == false) {
-							inputToPipeline[tidEmulator].enqueue(threadParam.outstandingMicroOps.pollFirst());
+			long microOpsReadFromFile = 0;
+			long microOpsSentToPipelines = 0;
+			while(true)
+			{
+				for(int core = 0; core < maxCoreAssign; core++)
+				{
+					if(tracesDoneReading[core] == false)
+					{
+						for(int insCount = 0; insCount < 1000; insCount++)
+						{
+							if(inputToPipeline[core].spaceLeft()==0)
+								break;
+							
+							Instruction iNew = null;
+							String line = null;
+							try {
+								line = traceReaders[core].readLine();
+							}
+							catch (Exception e) {
+								e.printStackTrace();
+								misc.Error.showErrorAndExit(e.getMessage());
+							}
+							
+							if(line==null)
+								iNew =Instruction.getInvalidInstruction();
+							else
+							{
+								microOpsReadFromFile++;
+								if(microOpsReadFromFile < SimulationConfig.NumInsToIgnore)
+								{
+									continue;
+								}
+								
+								if(SimulationConfig.subsetSimulation == true
+										&& microOpsReadFromFile > (SimulationConfig.NumInsToIgnore + SimulationConfig.subsetSimSize))
+								{
+									iNew =Instruction.getInvalidInstruction();
+									line = null;
+								}
+								else
+								{
+									String[] splited = line.split(" ");
+									iNew = CustomObjectPool.getInstructionPool().borrowObject();
+									iNew.setCISCProgramCounter(Long.parseLong(splited[0]));
+									iNew.setOperationType(OperationType.valueOf(splited[1]));
+									Operand ops[] =  new Operand[9];
+									int i=2;
+									for(int k=0; k<9;k++){
+										if(!splited[i].equals("null")){
+											ops[k] = retOp(splited[i], splited[i+1]);
+											if(k!=8) i+=2;
+										} else{
+											ops[k]=null;
+											if(k!=8) i+=1;
+										}
+									}
+									i+=1;
+									if(ops[0]!=null){
+										ops[0].setMemoryLocationFirstOperand(ops[1]);
+										ops[0].setMemoryLocationSecondOperand(ops[2]);
+									}
+									if(ops[3]!=null){
+										ops[3].setMemoryLocationFirstOperand(ops[4]);
+										ops[3].setMemoryLocationSecondOperand(ops[5]);
+									}
+									if(ops[6]!=null){
+										ops[6].setMemoryLocationFirstOperand(ops[7]);
+										ops[6].setMemoryLocationSecondOperand(ops[8]);
+									}
+									iNew.setSourceOperand1(ops[0]);
+									iNew.setSourceOperand2(ops[3]);
+									iNew.setDestinationOperand(ops[6]);
+									iNew.setSourceOperand1MemValue(Long.parseLong(splited[i]));
+									iNew.setSourceOperand2MemValue(Long.parseLong(splited[i+1]));
+									iNew.setDestinationOperandMemValue(Long.parseLong(splited[i+2]));
+									iNew.setBranchTargetAddress(Long.parseLong(splited[i+3]));
+									iNew.setBranchTaken(Boolean.parseBoolean(splited[i+4]));
+									//iNew.setSerialNo(Long.parseLong(splited[i+6]));
+								}
+							}
+							
+							inputToPipeline[core].enqueue(iNew);
+							microOpsSentToPipelines++;
+							if(line==null)
+							{
+								tracesDoneReading[core] = true;
+								try
+								{
+									traceReaders[core].close();
+								}
+								catch(Exception e)
+								{
+									e.printStackTrace();
+									misc.Error.showErrorAndExit(e.getMessage());
+								}
+								break;
+							}
 						}
-					} else {
-						// there is no space in pipelineBuffer. So don't fetch any more instructions
-						continue;
 					}
 				}
-
-				// get the number of packets to read. 'continue' and read from
-				// some other thread if there is nothing.
-				numReads = ipcBase.fetchManyPackets(tidApplication, fromEmulator);
-				//System.out.println("numReads = " + numReads);
-				if (fromEmulator.size() == 0) {
-					continue;
-				}
-				// update the number of read packets
-				threadParam.totalRead += numReads;
 				
-				// If java thread itself is terminated then break out from this
-				// for loop. also update the variable all-over so that I can
-				// break from the outer while loop also.
-				if (ipcBase.javaThreadTermination[javaTid] == true) {
-					allover = true;
+				runPipelines();
+				
+				boolean allTracesDoneReading = true;
+				for(int core = 0; core < maxCoreAssign; core++)
+				{
+					if(tracesDoneReading[core] == false)
+					{
+						allTracesDoneReading = false;
+						break;
+					}
+				}
+				
+				if(allTracesDoneReading == true)
+				{
+					finishAllPipelines();
 					break;
 				}
-
-				// need to do this only the first time
-				if (ipcBase.javaThreadStarted[javaTid]==false) {
-					//emulatorStarted = true;
-					//Main.setStartTime(System.currentTimeMillis());
-					ipcBase.javaThreadStarted[javaTid] = true;
+			}
+		}
+		
+		else
+		{
+			//PIN-based simulation
+			
+			// create pool for emulator packets
+			ArrayList<CircularPacketQueue> fromEmulatorAll = new ArrayList<CircularPacketQueue>(EMUTHREADS);
+			for(int i=0; i<EMUTHREADS; i++) {
+				CircularPacketQueue fromEmulator = new CircularPacketQueue(SharedMem.COUNT);
+				fromEmulatorAll.add(fromEmulator);
+			}
+			
+			if(printIPTrace==true) {
+				numShmWrites = new long
+					[SystemConfig.maxNumJavaThreads*SystemConfig.numEmuThreadsPerJavaThread];
+			}
+			
+			Packet pnew = new Packet();
+			
+			boolean allover = false;
+			//boolean emulatorStarted = false;
+	
+			// start gets reinitialized when the program actually starts
+			//Main.setStartTime(System.currentTimeMillis());
+			EmulatorThreadState threadParam;
+			// keep on looping till there is something to read. iterates on the
+			// emulator threads from which it has to read.
+			// tid is java thread id
+			// tidEmu is the local notion of pin threads for the current java thread
+			// tidApp is the actual tid of a pin thread
+			
+			while (true) {
+				
+				
+				for (int tidEmulator = 0; tidEmulator < EMUTHREADS ; tidEmulator++) {
+	
+					CircularPacketQueue fromEmulator = fromEmulatorAll.get(tidEmulator);
 					
-				}
-
-				threadParam.checkStarted();
-
-				// Process all the packets read from the communication channel
-				while(fromEmulator.isEmpty() == false) {
-					pnew = fromEmulator.dequeue();
+					threadParam = emulatorThreadState[tidEmulator];
+	
+					// Thread is halted on a barrier or a sleep
+					if (threadParam.halted /*|| thread.finished*/) {
+						continue;        //one bug need to be fixed to remove this comment
+					}
 					
-					if(EmulatorConfig.emulatorType==EmulatorType.pin && EmulatorConfig.communicationType==CommunicationType.sharedMemory && EmulatorConfig.storeExecutionTraceInAFile==true) {
-					try {
-						try {
-							obj.analysisFn(javaTid, pnew.ip, pnew.value, pnew.tgt,null);
-						} catch (InvalidInstructionException e) {
-							// TODO Auto-generated catch block
-							e.printStackTrace();
+					int tidApplication = javaTid * EMUTHREADS + tidEmulator;
+					int numReads = 0;
+					long v = 0;
+					
+					// add outstanding micro-operations to input to pipeline
+					if (threadParam.outstandingMicroOps.isEmpty() == false) {
+						if(threadParam.outstandingMicroOps.size()<inputToPipeline[tidEmulator].spaceLeft()) {
+							while(threadParam.outstandingMicroOps.isEmpty() == false) {
+								inputToPipeline[tidEmulator].enqueue(threadParam.outstandingMicroOps.pollFirst());
+							}
+						} else {
+							// there is no space in pipelineBuffer. So don't fetch any more instructions
+							continue;
 						}
-					} catch (IOException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
 					}
+	
+					// get the number of packets to read. 'continue' and read from
+					// some other thread if there is nothing.
+					numReads = ipcBase.fetchManyPackets(tidApplication, fromEmulator);
+					//System.out.println("numReads = " + numReads);
+					if (fromEmulator.size() == 0) {
+						continue;
 					}
+					// update the number of read packets
+					threadParam.totalRead += numReads;
 					
-					else {
-						
-					}
-					
-					v = pnew.value;
-					
-					if(printIPTrace==true) {
-						System.out.println("pinTrace["+tidApplication+"] " + 
-								(++numShmWrites[tidApplication]) + " : " + pnew.ip);
-					}
-					
-					// if we read -1, this means this emulator thread finished.
-					if (v == Encoding.THREADCOMPLETE) {
-						System.out.println("runnableshm : last packetList received for application-thread " + 
-								tidApplication + " numCISC=" + pnew.ip);
-						//Statistics.setNumPINCISCInsn(pnew.ip, 0, tidEmulator);
-						threadParam.isFirstPacket = true;  //preparing the thread for next packetList in same pipeline
-						signalFinish(tidApplication);
-					}
-					
-					if(v == Encoding.SUBSETSIMCOMPLETE)
-					{
-						System.out.println("within SUBSETSIMCOMPLETE ");
-						ipcBase.javaThreadTermination[javaTid] = true;
-						liveJavaThreads--;
+					// If java thread itself is terminated then break out from this
+					// for loop. also update the variable all-over so that I can
+					// break from the outer while loop also.
+					if (ipcBase.javaThreadTermination[javaTid] == true) {
 						allover = true;
 						break;
 					}
+	
+					// need to do this only the first time
+					if (ipcBase.javaThreadStarted[javaTid]==false) {
+						//emulatorStarted = true;
+						//Main.setStartTime(System.currentTimeMillis());
+						ipcBase.javaThreadStarted[javaTid] = true;
+						
+					}
+	
+					threadParam.checkStarted();
+	
+					// Process all the packets read from the communication channel
+					while(fromEmulator.isEmpty() == false) {
+						pnew = fromEmulator.dequeue();
+						
+						/*if(EmulatorConfig.emulatorType==EmulatorType.pin && EmulatorConfig.communicationType==CommunicationType.sharedMemory && EmulatorConfig.storeExecutionTraceInAFile==true) {
+						try {
+							try {
+								obj.analysisFn(javaTid, pnew.ip, pnew.value, pnew.tgt,null);
+							} catch (InvalidInstructionException e) {
+								// TODO Auto-generated catch block
+								e.printStackTrace();
+							}
+						} catch (IOException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+						}
+						
+						else {
+							
+						}*/
+						
+						v = pnew.value;
+						
+						if(printIPTrace==true) {
+							System.out.println("pinTrace["+tidApplication+"] " + 
+									(++numShmWrites[tidApplication]) + " : " + pnew.ip);
+						}
+						
+						// if we read -1, this means this emulator thread finished.
+						if (v == Encoding.THREADCOMPLETE) {
+							System.out.println("runnableshm : last packetList received for application-thread " + 
+									tidApplication + " numCISC=" + pnew.ip);
+							//Statistics.setNumPINCISCInsn(pnew.ip, 0, tidEmulator);
+							threadParam.isFirstPacket = true;  //preparing the thread for next packetList in same pipeline
+							signalFinish(tidApplication);
+						}
+						
+						if(v == Encoding.SUBSETSIMCOMPLETE)
+						{
+							System.out.println("within SUBSETSIMCOMPLETE ");
+							ipcBase.javaThreadTermination[javaTid] = true;
+							liveJavaThreads--;
+							allover = true;
+							break;
+						}
+						
+						
+						boolean ret = processPacket(threadParam, pnew, tidEmulator);
+						if(ret==false) {
+							// There is not enough space in pipeline buffer. 
+							// So don't process any more packets.
+							break;
+						}
+					}
 					
+					if(printIPTrace==true) {
+						System.out.flush();
+					}
 					
-					boolean ret = processPacket(threadParam, pnew, tidEmulator);
-					if(ret==false) {
-						// There is not enough space in pipeline buffer. 
-						// So don't process any more packets.
+					// perform error check.
+					ipcBase.errorCheck(tidApplication, threadParam.totalRead);
+	
+	
+					if (ipcBase.javaThreadTermination[javaTid] == true) {  //check if java thread is finished
+						allover = true;
 						break;
 					}
+					//System.out.println("here");
+					if(liveJavaThreads==1)
+					{//System.out.println("size :"+inputToPipeline[tidEmulator].size());
+						if(inputToPipeline[tidEmulator].size()<=0)
+						{
+							//System.out.println("******************************continued*******************");
+							continue;
+						}
+					}
+					else if(liveJavaThreads>1)
+					{//System.out.println("live threads :"+liveJavaThreads);
+						if(inputToPipeline[tidEmulator].size()<=0 || liveJavaThreads>1 && statusOfOtherThreads()) {
+							//System.out.println("******************************continued2*******************");
+							continue;
+						}
+					}
+					
 				}
 				
-				if(printIPTrace==true) {
-					System.out.flush();
-				}
-				
-				// perform error check.
-				ipcBase.errorCheck(tidApplication, threadParam.totalRead);
-
-
-				if (ipcBase.javaThreadTermination[javaTid] == true) {  //check if java thread is finished
-					allover = true;
+				runPipelines();
+				// System.out.println("after execution n=  "+n+" Thread finished ? "+threadParams[1].finished);
+	
+				// this runnable thread can be stopped in two ways. Either the
+				// emulator threads from which it was supposed to read never
+				// started(none of them) so it has to be signalled by the main
+				// thread. When this happens 'all over' becomes 'true' and it
+				// breaks out from the loop. The second situation is that all the
+				// emulator threads which started have now finished, so probably
+				// this thread should now terminate.
+				// The second condition handles this situation.
+				// NOTE this ugly state management cannot be avoided unless we use
+				// some kind of a signalling mechanism between the emulator and
+				// simulator(TODO).
+				// Although this should handle most of the cases.
+				if (allover || (ipcBase.javaThreadStarted[javaTid]==true && emuThreadsFinished())) {
+					ipcBase.javaThreadTermination[javaTid] = true;
 					break;
 				}
-				//System.out.println("here");
-				if(liveJavaThreads==1)
-				{//System.out.println("size :"+inputToPipeline[tidEmulator].size());
-					if(inputToPipeline[tidEmulator].size()<=0)
-					{
-						//System.out.println("******************************continued*******************");
-						continue;
-					}
-				}
-				else if(liveJavaThreads>1)
-				{//System.out.println("live threads :"+liveJavaThreads);
-					if(inputToPipeline[tidEmulator].size()<=0 || liveJavaThreads>1 && statusOfOtherThreads()) {
-						//System.out.println("******************************continued2*******************");
-						continue;
-					}
-				}
-				
+			}
+	
+			finishAllPipelines();
+			
+			if(unHandledCount!=null) {
+				sorted_map.putAll(unHandledCount);
+				System.out.println(sorted_map);
 			}
 			
-			runPipelines();
-			// System.out.println("after execution n=  "+n+" Thread finished ? "+threadParams[1].finished);
-
-			// this runnable thread can be stopped in two ways. Either the
-			// emulator threads from which it was supposed to read never
-			// started(none of them) so it has to be signalled by the main
-			// thread. When this happens 'all over' becomes 'true' and it
-			// breaks out from the loop. The second situation is that all the
-			// emulator threads which started have now finished, so probably
-			// this thread should now terminate.
-			// The second condition handles this situation.
-			// NOTE this ugly state management cannot be avoided unless we use
-			// some kind of a signalling mechanism between the emulator and
-			// simulator(TODO).
-			// Although this should handle most of the cases.
-			if (allover || (ipcBase.javaThreadStarted[javaTid]==true && emuThreadsFinished())) {
-				ipcBase.javaThreadTermination[javaTid] = true;
-				break;
+			if(EmulatorConfig.storeExecutionTraceInAFile == true)
+			{
+				for(int rob = 0; rob < ArchitecturalComponent.getCores().length; rob++)
+				{
+					try
+					{
+						((OutOrderExecutionEngine)ArchitecturalComponent.getCore(rob).getExecEngine()).getReorderBuffer().bw.close();
+					}
+					catch(Exception e)
+					{
+						e.printStackTrace();
+						misc.Error.showErrorAndExit(e.getMessage());
+					}
+				}
 			}
-		}
-
-		finishAllPipelines();
-		
-		if(unHandledCount!=null) {
-			sorted_map.putAll(unHandledCount);
-			System.out.println(sorted_map);
 		}
 	}
 
@@ -389,6 +558,64 @@ public class RunnableThread implements Encoding, Runnable {
 		//added later by kush
 		if(SystemConfig.memControllerToUse==true)
 			RAMclock = (long) (1 / (SystemConfig.mainMemoryConfig.tCK) * 1000000000);
+		
+		if (EmulatorConfig.emulatorType == EmulatorType.none
+				&& EmulatorConfig.communicationType == CommunicationType.file) {
+			//trace-file based simulation
+
+			int numTotalThreads = 0;
+			for (int benchmark=0; benchmark < Main.getTraceFileBasename().length; benchmark++)
+			{
+				for (int tid=0; ;tid++)
+				{
+					String inputFileName = Main.getTraceFileBasename()[benchmark] + "_" + tid + ".gz";
+					
+					try
+					{
+						File f = new File(inputFileName);
+						if(f.exists() && !f.isDirectory())
+						{
+							numTotalThreads++;
+						}
+						else
+						{
+							break;
+						}
+					}
+					catch (Exception e)
+					{
+						break;
+					}
+				}
+			}
+			maxCoreAssign = numTotalThreads;
+			traceReaders = new BufferedReader[maxCoreAssign];
+			tracesDoneReading = new boolean[maxCoreAssign];
+			
+			int index = 0;
+			for (int benchmark=0; benchmark < Main.getTraceFileBasename().length; benchmark++)
+			{
+				for (int tid=0; ;tid++)
+				{
+					String inputFileName = Main.getTraceFileBasename()[benchmark] + "_" + tid + ".gz";
+
+					try {
+						FileInputStream f = new FileInputStream(inputFileName);
+						GZIPInputStream g = new GZIPInputStream(f);
+						InputStreamReader i = new InputStreamReader(g);
+						traceReaders[index++] = new BufferedReader(i);
+					} catch (Exception e) {
+						if(tid==0) {
+							// not able to find first file is surely an error.
+							misc.Error.showErrorAndExit("Error in reading input packet file " + inputFileName);
+						} else {
+							System.out.println("Number of threads for benchmark " + Main.getTraceFileBasename()[benchmark] + " : " + tid);
+							break;
+						}
+					}
+				}
+			}
+		}
 	}
 
 	protected void runPipelines() {

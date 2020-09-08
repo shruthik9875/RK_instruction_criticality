@@ -12,10 +12,16 @@ import generic.RequestType;
 import generic.SimulationElement;
 import generic.Statistics;
 
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.util.zip.GZIPOutputStream;
 
 import main.CustomObjectPool;
+import config.EmulatorConfig;
 import config.EnergyConfig;
 import config.SimulationConfig;
 
@@ -43,6 +49,8 @@ public class ReorderBuffer extends SimulationElement{
 	
 	long numAccesses;
 	
+	public BufferedWriter bw;
+	
 	public ReorderBuffer(Core _core, OutOrderExecutionEngine execEngine)
 	{
 		super(PortType.Unlimited, -1, -1, -1, -1);
@@ -67,7 +75,25 @@ public class ReorderBuffer extends SimulationElement{
 		stall5Count = 0;
 		mispredCount = 0;
 		branchCount = 0;
-		lastValidIPSeen = -1;		
+		lastValidIPSeen = -1;
+		
+		if(EmulatorConfig.storeExecutionTraceInAFile == true)
+		{
+	        try
+			{
+	        	File f = new File(EmulatorConfig.basenameForTraceFiles + "_" + core.getCore_number() + ".gz");
+				if(f.exists() && !f.isDirectory())
+				{
+					misc.Error.showErrorAndExit("Trace file already present : " + EmulatorConfig.basenameForTraceFiles + " !!" + 
+							"\nKindly rename the trace file and start collecting trace again.");
+				}
+				bw = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(EmulatorConfig.basenameForTraceFiles + "_" + core.getCore_number() + ".gz"))));
+			}
+			catch (IOException e) {
+	            e.printStackTrace();
+            	misc.Error.showErrorAndExit(e.getMessage());
+	        }
+		}
 	}
 	
 	//creates a  new ROB entry, initialises it, and returns it
@@ -257,6 +283,11 @@ public class ReorderBuffer extends SimulationElement{
 					execEngine.getCoreMemorySystem().issueLSQCommit(first);
 				}
 				
+				if(EmulatorConfig.storeExecutionTraceInAFile == true)
+				{
+					writeInstructionToFile(firstInstruction);
+				}
+				
 				//free ROB entry
 				retireInstructionAtHead();
 				
@@ -357,6 +388,40 @@ public class ReorderBuffer extends SimulationElement{
 			e.printStackTrace();
 		}
 	}
+	
+	private void writeInstructionToFile(Instruction instruction) {
+        
+		try {
+		 
+            Instruction tmp = instruction;
+            bw.write(tmp.getCISCProgramCounter()+" "+tmp.getOperationType());
+            if(tmp.getSourceOperand1()!=null) {
+                bw.write(" "+tmp.getSourceOperand1()+" "+tmp.getSourceOperand1().getMemoryLocationFirstOperand()+" "+
+                tmp.getSourceOperand1().getMemoryLocationSecondOperand());
+            }
+            else bw.write(" null null null");
+            if(tmp.getSourceOperand2()!=null) {
+                bw.write(" "+tmp.getSourceOperand2()+" "+tmp.getSourceOperand2().getMemoryLocationFirstOperand()+" "+
+                tmp.getSourceOperand2().getMemoryLocationSecondOperand());
+            }
+            else bw.write(" null null null");
+            if(tmp.getDestinationOperand()!=null) {
+                bw.write(" "+tmp.getDestinationOperand()+" "+tmp.getDestinationOperand().getMemoryLocationFirstOperand()+" "+
+                tmp.getDestinationOperand().getMemoryLocationSecondOperand());
+            }
+            else bw.write(" null null null");
+            bw.write(" "+tmp.getSourceOperand1MemValue()+" "+
+            tmp.getSourceOperand2MemValue()+" "+tmp.getDestinationOperandMemValue()+" "+
+            tmp.getBranchTargetAddress()+" "+tmp.isBranchTaken()+" "+tmp.getThreadID()+" "+tmp.getSerialNo()+"\n");
+        }
+		catch(Exception e)
+		{
+			e.printStackTrace();
+        	misc.Error.showErrorAndExit(e.getMessage());
+		}        
+    }
+
+
 	
 	//debug helper - print contents of ROB
 	public void dump()

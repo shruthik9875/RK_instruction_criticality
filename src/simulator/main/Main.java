@@ -31,6 +31,7 @@ public class Main {
 	public static volatile boolean statFileWritten = false;
 	
 	private static  String emulatorFile = " ";
+	private static  String[] traceFileBasename;
 	
 	public static int pid;
 	public static IpcBase ipcBase;
@@ -53,23 +54,30 @@ public class Main {
 		Runtime.getRuntime().addShutdownHook(new ShutDownHook());
 		
 		checkCommandLineArguments(arguments);
-		setEmulatorFile(arguments[2]);
 
-		// Read the command line arguments
 		String configFileName = arguments[0];
 		SimulationConfig.outputFileName = arguments[1];
-		
-		executableAndArguments = new String[arguments.length-2];
-		
-		// read the command line arguments for the benchmark (not emulator) here.
-		for(int i=2; i < arguments.length; i++) {
-			executableAndArguments[i-2] = arguments[i]; 
-			benchmarkArguments = benchmarkArguments + " " + arguments[i];
-		}
 		
 		// Parse the command line arguments
 		XMLParser.parse(configFileName);
 		printStatisticsOnAsynchronousTermination = true;
+
+		if(EmulatorConfig.communicationType==CommunicationType.file){
+			traceFileBasename = new String[arguments.length - 2];
+			for(int i = 2; i < arguments.length; i++)
+				setTraceFileBasename(arguments[i], i-2);
+		} 
+		if(EmulatorConfig.emulatorType==EmulatorType.pin){
+			//pin mode
+			setEmulatorFile(arguments[2]);
+			// Read the command line arguments
+			executableAndArguments = new String[arguments.length-2];
+			// read the command line arguments for the benchmark (not emulator) here.
+			for(int i=2; i < arguments.length; i++) {
+				executableAndArguments[i-2] = arguments[i]; 
+				benchmarkArguments = benchmarkArguments + " " + arguments[i];
+			}
+		}
 		
 		// Initialize the statistics
 		Statistics.initStatistics();
@@ -81,9 +89,9 @@ public class Main {
 		// Create a hash-table for the static representation of the executable
 		if(EmulatorConfig.emulatorType==EmulatorType.pin) {
 			ObjParser.buildStaticInstructionTable(getEmulatorFile());
-		} else if(EmulatorConfig.emulatorType==EmulatorType.none) {
+		} /*else if(EmulatorConfig.emulatorType==EmulatorType.none) {
 			ObjParser.initializeThreadMicroOpsList(SystemConfig.numEmuThreadsPerJavaThread);
-		}
+		}*/
 		
 		ObjParser.initializeDynamicInstructionBuffer(SystemConfig.numEmuThreadsPerJavaThread*SystemConfig.numEmuThreadsPerJavaThread);
 		ObjParser.initializeControlMicroOps();
@@ -94,11 +102,9 @@ public class Main {
 		// Start communication channel before starting emulator
 		// PS : communication channel must be started before starting the emulator
 		ipcBase = startCommunicationChannel();
-		benchmarkThreadMapping = new BenchmarkThreadMapping(getExecutableAndArguments());
+		benchmarkThreadMapping = new BenchmarkThreadMapping(getTraceFileBasename());
 		
 		runners = new RunnableThread[SystemConfig.maxNumJavaThreads];
-		
-		String emulatorArguments = constructEmulatorArguments(benchmarkArguments);
 		
 		//added by harveenk
 		//uncomment for printing debug info
@@ -108,7 +114,10 @@ public class Main {
 		//outputLog = new DebugPrinter("output_log_CMDQ");
 		
 		// start emulator
-		startEmulator(emulatorArguments, ipcBase);
+		if(EmulatorConfig.emulatorType==EmulatorType.pin){
+			String emulatorArguments = constructEmulatorArguments(benchmarkArguments);
+			startEmulator(emulatorArguments, ipcBase);
+		}
 
 		for (int i=0; i<SystemConfig.maxNumJavaThreads; i++) {
 			runners[i] = new RunnableThread("thread"+Integer.toString(i),i, ipcBase, ArchitecturalComponent.getCores());
@@ -180,7 +189,7 @@ public class Main {
  			ipcBase = new FilePacket(getExecutableAndArguments());
  		} else {
  			ipcBase = null;
- 			misc.Error.showErrorAndExit("Incorrect coomunication type : " + EmulatorConfig.communicationType);
+ 			misc.Error.showErrorAndExit("Incorrect communication type : " + EmulatorConfig.communicationType);
  		}
 		
 		return ipcBase;
@@ -278,6 +287,14 @@ public class Main {
 
 	public static void setEmulatorFile(String emulatorFile) {
 		Main.emulatorFile = emulatorFile;
+	}
+
+	public static String[] getTraceFileBasename() {
+		return traceFileBasename;
+	}
+
+	public static void setTraceFileBasename(String inputFile, int index) {
+		traceFileBasename[index] = inputFile;
 	}
 
 	public static String[] getExecutableAndArguments() {

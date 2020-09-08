@@ -36,6 +36,7 @@ public class FilePacket extends IpcBase implements Encoding {
 	String []basenameForBenchmarks;
 	
 	public FilePacket(String []basenameForBenchmarks) {
+		/*
 		this.maxApplicationThreads = SystemConfig.maxNumJavaThreads*SystemConfig.numEmuThreadsPerJavaThread;
 		this.basenameForBenchmarks = basenameForBenchmarks;
 		
@@ -95,6 +96,7 @@ public class FilePacket extends IpcBase implements Encoding {
 				}
 			}
 		}
+		*/
 	}
 
 	public void initIpc() {
@@ -102,7 +104,7 @@ public class FilePacket extends IpcBase implements Encoding {
 	}
 
 	public int fetchManyPackets(int tidApp, CircularPacketQueue fromEmulator) {
-		
+		/*
 		if(tidApp>=maxApplicationThreads) {
 			misc.Error.showErrorAndExit("FilePacket cannot handle tid = " + tidApp);
 		}
@@ -204,6 +206,8 @@ public class FilePacket extends IpcBase implements Encoding {
 		}
 		
 		return maxSize;
+		*/
+		return 0;
 	}
 
 	public void errorCheck(int tidApp, long totalReads) {
@@ -211,6 +215,7 @@ public class FilePacket extends IpcBase implements Encoding {
 	}
 	
 	public void finish() {
+		/*
 		for(int i=0; i<maxApplicationThreads; i++) {
 			try {
 				if(inputBufferedReader[i] != null) {
@@ -220,5 +225,6 @@ public class FilePacket extends IpcBase implements Encoding {
 				e.printStackTrace();
 			}
 		}
+		*/
 	}
 }

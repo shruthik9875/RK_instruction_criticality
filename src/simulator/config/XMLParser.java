@@ -246,8 +246,10 @@ public class XMLParser
 		
 		checkIfTraceFileAlreadyExists();
 		
+		//Emulator emulator = new Emulator(EmulatorConfig.PinTool, EmulatorConfig.PinInstrumentor, 
+		//	Main.getBenchmarkArguments(), EmulatorConfig.basenameForTraceFiles);
 		Emulator emulator = new Emulator(EmulatorConfig.PinTool, EmulatorConfig.PinInstrumentor, 
-			Main.getBenchmarkArguments(), EmulatorConfig.basenameForTraceFiles);
+			Main.getBenchmarkArguments(), "");
 		
 		emulator.waitForEmulator();
 		
