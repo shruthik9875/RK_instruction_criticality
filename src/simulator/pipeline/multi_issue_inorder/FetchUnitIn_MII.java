@@ -52,7 +52,7 @@ public class FetchUnitIn_MII extends SimulationElement
 		this.ifId_latch = execEngine.getIfIdLatch();
 		
 		this.fetchBufferCapacity = (int)(core.getIssueWidth()
-				* (SystemConfig.core[core.getCore_number()].getICacheLatency()));
+				* (SystemConfig.core[core.getCore_number()].getICacheLatency()/core.getStepSize()));
 		this.fetchBuffer = new Instruction[this.fetchBufferCapacity];
 		this.fetchFillCount=0;
 		this.fetchBufferIndex=0;

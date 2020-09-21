@@ -119,10 +119,10 @@ public class RunnableThread implements Encoding, Runnable {
 				&& EmulatorConfig.communicationType == CommunicationType.file) {
 			//trace-file based simulation
 
-			for(int core = 0; core < maxCoreAssign; core++)
-			{
-				ArchitecturalComponent.getCore(core).getExecEngine().setExecutionBegun(true);
-			}
+//			for(int core = 0; core < maxCoreAssign; core++)
+//			{
+//				ArchitecturalComponent.getCore(core).getExecEngine().setExecutionBegun(true);
+//			}
 			
 			long microOpsReadFromFile = 0;
 			long microOpsSentToPipelines = 0;
@@ -151,6 +151,9 @@ public class RunnableThread implements Encoding, Runnable {
 								iNew =Instruction.getInvalidInstruction();
 							else
 							{
+								if(ArchitecturalComponent.getCore(core).getExecEngine().isExecutionBegun() == false)
+									ArchitecturalComponent.getCore(core).getExecEngine().setExecutionBegun(true);
+								
 								microOpsReadFromFile++;
 								if(microOpsReadFromFile < SimulationConfig.NumInsToIgnore)
 								{
@@ -205,8 +208,12 @@ public class RunnableThread implements Encoding, Runnable {
 								}
 							}
 							
-							inputToPipeline[core].enqueue(iNew);
-							microOpsSentToPipelines++;
+							if(ArchitecturalComponent.getCore(core).getExecEngine().isExecutionBegun())
+							{
+								inputToPipeline[core].enqueue(iNew);
+								microOpsSentToPipelines++;
+							}
+							
 							if(line==null)
 							{
 								tracesDoneReading[core] = true;

@@ -97,6 +97,8 @@ public class Cache extends SimulationElement {
 	public long noOfWritesReceived;
 	public long hits;
 	public long misses;
+	public long halfmisses;
+	public long combinedWrites;
 	public long evictions;
 	public boolean debug = false;
 	public NucaType nucaType;
@@ -201,6 +203,8 @@ public class Cache extends SimulationElement {
 		noOfWritesReceived = 0;
 		this.hits = 0;
 		this.misses = 0;
+		this.halfmisses = 0;
+		this.combinedWrites = 0;
 		this.evictions = 0;
 		// make the cache
 		makeCache(cacheParameters.isDirectory);
@@ -218,6 +222,8 @@ public class Cache extends SimulationElement {
 			addressesAccessedSoFar = new TreeSet<Long>();
 			numberOfCompulsoryMisses = 0;
 		}
+		
+		halfmissList = new ArrayList<Event>();
 	}
 
 	
@@ -227,6 +233,19 @@ public class Cache extends SimulationElement {
 
 	private boolean printCacheDebugMessages = false;
 
+	//request (read or write or line-forward from another cache)
+	//	- read (*reads++)
+	//		- line found in cache (hits++)
+	//		- line not in cache
+	//			- entry exists in MSHR for same addr (halfmisses++)
+	//			- no MSHR entry (misses++)
+	//	- write (*writes++)
+	//		- line found in cache (hits++)
+	//		- line not in cache
+	//			- entry exists in MSHR for same addr (halfmisses++)
+	//				- latest MSHR entry for that addr is a write (combinedWrites++)
+	//			- no MSHR entry (misses++)
+	ArrayList<Event> halfmissList;
 	public void handleEvent(EventQueue eventQ, Event e) {
 		
 
@@ -236,9 +255,24 @@ public class Cache extends SimulationElement {
 		long addr = ((AddressCarryingEvent) event).getAddress();
 		RequestType requestType = event.getRequestType();
 		
+		noOfAccesses++;
 		
 		if(mshr.isAddrInMSHR(addr) && 
 			(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write || requestType==RequestType.EvictCacheLine)) {
+			if(requestType==RequestType.Cache_Read || requestType==RequestType.Cache_Write)
+			{
+				halfmisses++;
+				noOfRequests++;
+//				if(this.cacheName.contains("L1"))
+//				{
+//					System.out.println("half miss event added to mshr : " + e.serializationID);
+//					halfmissList.add(event);
+//					if(event.serializationID == 4385)
+//					{
+//						System.out.println(event.serializationID);
+//					}
+//				}
+			}
 			mshr.addToMSHR(event);
 			return;
 		}
@@ -246,6 +280,7 @@ public class Cache extends SimulationElement {
 		switch (event.getRequestType()) {
 			case Cache_Read:
 			case Cache_Write: {
+				noOfRequests++;
 				handleAccess(addr, requestType, event);
 				break;
 			}
@@ -266,6 +301,7 @@ public class Cache extends SimulationElement {
 			}
 	
 			case DirectoryCachelineForwardRequest: {
+				noOfRequests++;
 				handleDirectoryCachelineForwardRequest(addr, (Cache) (((AddressCarryingEvent) event).getPayloadElement()));
 				break;
 			}
@@ -355,8 +391,10 @@ public class Cache extends SimulationElement {
 
 		// IF HIT
 		if (cl != null) {
+			hits++;
 			cacheHit(addr, requestType, cl, event);
 		} else {
+			misses++;
 			if (this.mycoherence != null) {
 				if (requestType == RequestType.Cache_Write) {
 					mycoherence.writeMiss(addr, this);
@@ -378,9 +416,6 @@ public class Cache extends SimulationElement {
 
 	protected void cacheHit(long addr, RequestType requestType, CacheLine cl,
 			AddressCarryingEvent event) {
-		hits++;
-		noOfRequests++;
-		noOfAccesses++;
 		
 		if (requestType == RequestType.Cache_Read) {
 			sendAcknowledgement(event);
@@ -561,11 +596,6 @@ public class Cache extends SimulationElement {
 	}
 
 	public void fillAndSatisfyRequests(long addr) {
-		int numPendingEvents = mshr.getNumPendingEventsForAddr(addr);
-		misses += numPendingEvents;
-		noOfRequests += numPendingEvents;
-		noOfAccesses += 1 + numPendingEvents;
-
 		CacheLine evictedLine = this.fill(addr, MESI.SHARED);
 		handleEvictedLine(evictedLine);
 		processEventsInMSHR(addr);		
@@ -579,10 +609,20 @@ public class Cache extends SimulationElement {
 			switch(event.getRequestType()) {
 				case Cache_Read: {
 					sendAcknowledgement(event);
+//					if(this.cacheName.contains("L1"))
+//					{
+//						System.out.println("process read miss : " + event.serializationID);
+//						halfmissList.remove(event);
+//					}
 					break;
 				}
 				
 				case Cache_Write: {
+//					if(this.cacheName.contains("L1"))
+//					{
+//						System.out.println("process write miss : " + event.serializationID);
+//						halfmissList.remove(event);
+//					}
 					CacheLine cl = accessValid(addr);
 					
 					if(cl!=null) {

@@ -230,7 +230,7 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		this.coreMemorySystem = coreMemorySystem;
 		this.outOrderCoreMemorySystem = (OutOrderCoreMemorySystem)coreMemorySystem;
 		this.iCacheBuffer = new ICacheBuffer((int)(core.getDecodeWidth() *
-				coreMemorySystem.getiCache().getLatency()));
+				coreMemorySystem.getiCache().getLatency()/core.getStepSize()));
 		this.fetcher.setICacheBuffer(iCacheBuffer);
 	}
 

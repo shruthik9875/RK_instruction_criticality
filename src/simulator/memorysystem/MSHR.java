@@ -28,6 +28,7 @@ public class MSHR {
                         if(event.getRequestType() == RequestType.Cache_Write
                                         && missList.getLast().getRequestType() == RequestType.Cache_Write)
                         {
+                        		containingCache.combinedWrites++;
                                 return;
                         }
                         missList.add(event);
