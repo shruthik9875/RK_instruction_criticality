@@ -44,8 +44,7 @@ public class UnconditionalJump implements X86StaticInstructionHandler
 			if(operand1.isMemoryOperand())
 			{
 				//far jump : jumpLocation = [operand1]
-				jumpLocation = OperandTranslator.getLocationToStoreValue(operand1, tempRegisterNum);
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand1,	jumpLocation));
+				jumpLocation = OperandTranslator.processSourceMemoryOperand(operand1, instructionArrayList, tempRegisterNum, true);
 			}
 			else
 			{

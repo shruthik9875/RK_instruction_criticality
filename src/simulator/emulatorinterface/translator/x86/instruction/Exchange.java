@@ -22,6 +22,7 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
 import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.InstructionList;
@@ -36,39 +37,46 @@ public class Exchange implements X86StaticInstructionHandler
 			TempRegisterNum tempRegisterNum)
 					throws InvalidInstructionException
 	{
-		//operand1 is a register and operand2 is also a register
-		if((operand1.isIntegerRegisterOperand()) &&
-		   (operand2.isIntegerRegisterOperand())&&
-		   operand3==null)
+		if((operand1.isIntegerRegisterOperand() || operand1.isMemoryOperand())
+				&& (operand2 == null || operand2.isIntegerRegisterOperand())
+				&& operand3 == null
+				&& (!(operand1.isMemoryOperand() && operand2 == null)))
 		{
-			instructionArrayList.appendInstruction(Instruction.getExchangeInstruction(operand1, operand2));
-		}
-
-		//operand1 is memory operand and operand2 is a register
-		else if((operand1.isMemoryOperand() || operand1.isIntegerRegisterOperand()) &&
-				(operand2.isMemoryOperand() || operand2.isIntegerRegisterOperand()) &&
-				 operand3==null)
-		{
-			Operand memLocation = null, tempRegister = null, register = null;
-			
-			tempRegister = Registers.getTempIntReg(tempRegisterNum);
-			
-			if(operand1.isMemoryOperand() && !operand2.isMemoryOperand()) {
-				memLocation = operand1;
-				register = operand2;
-			} else if(operand2.isMemoryOperand() && !operand1.isMemoryOperand()) {
-				memLocation = operand2;
-				register = operand1;
-			} else {
-				misc.Error.invalidOperation("Exchange", operand1, operand2, operand3);
+			Operand operand1Value;
+			if(operand1.isMemoryOperand())
+			{
+				operand1Value = OperandTranslator.processSourceMemoryOperand(operand1, instructionArrayList, tempRegisterNum, true);
+			}
+			else
+			{
+				operand1Value = operand1;
 			}
 			
-			//temp = mem
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(memLocation, tempRegister));
-			//mem = reg
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(memLocation, register));
-			// reg = temp
-			instructionArrayList.appendInstruction(Instruction.getMoveInstruction(register, tempRegister));
+			Operand operand2Reg;
+			if(operand2.isIntegerRegisterOperand())
+			{
+				operand2Reg = operand2;
+			}
+			else
+			{
+				operand2Reg = Registers.getAccumulatorRegister();
+			}
+			
+			Operand temp = Registers.getTempIntReg(tempRegisterNum);
+			
+			//temp = operand2
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand2Reg, null, temp));
+			//operand2 = operand1
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand1Value, null, operand2Reg));
+			//operand1 = temp
+			if(operand1.isMemoryOperand())
+			{
+				OperandTranslator.processDestinationMemoryOperand(temp, operand1, instructionArrayList, tempRegisterNum);
+			}
+			else
+			{
+				instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(temp, null, operand1));
+			}
 		}
 
 		else

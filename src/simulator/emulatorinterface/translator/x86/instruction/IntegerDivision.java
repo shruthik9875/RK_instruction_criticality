@@ -48,19 +48,20 @@ public class IntegerDivision implements X86StaticInstructionHandler
 			
 			if(operand1.isMemoryOperand())
 			{
-				dividend = OperandTranslator.getLocationToStoreValue(operand1, tempRegisterNum);
-				
-				//dividend = [operand1]
-				instructionArrayList.appendInstruction(
-						Instruction.getLoadInstruction(operand1, dividend));
+				dividend = OperandTranslator.processSourceMemoryOperand(operand1, instructionArrayList, tempRegisterNum, true);
 			}
 			else
 			{
 				dividend = operand1;
 			}
-			
+			/*
+			 * divide EDX:EAX by dividend
+			 * quotient in EAX
+			 * remainder in EDX
+			 */
 			instructionArrayList.appendInstruction(Instruction.getIntegerDivisionInstruction
 					(dividend, accumulatorRegister, accumulatorRegister));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(accumulatorRegister, Registers.getDataRegister(), Registers.getDataRegister()));
 		}
 
 		else

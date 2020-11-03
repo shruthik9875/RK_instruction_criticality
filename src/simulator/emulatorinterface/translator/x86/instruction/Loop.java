@@ -45,8 +45,7 @@ public class Loop implements X86StaticInstructionHandler
 					Operand.getImmediateOperand(), counterRegister));
 			
 			//Perform a conditional jump
-			ConditionalJump conditionalJump = new ConditionalJump();
-			conditionalJump.handle(instructionPointer, operand1, null, null, instructionArrayList, tempRegisterNum);
+			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(operand1, null));
 		}
 		
 		else

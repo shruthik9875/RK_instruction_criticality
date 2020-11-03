@@ -50,10 +50,7 @@ public class Push implements X86StaticInstructionHandler
 
 			if(operand1.isMemoryOperand())
 			{
-				valueToPush = OperandTranslator.getLocationToStoreValue(operand1, tempRegisterNum);
-			
-				instructionArrayList.appendInstruction(
-						Instruction.getLoadInstruction(operand1,valueToPush));
+				valueToPush = OperandTranslator.processSourceMemoryOperand(stackPointerLocation, instructionArrayList, tempRegisterNum, true);
 			}
 			else
 			{
@@ -64,7 +61,7 @@ public class Push implements X86StaticInstructionHandler
 			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction( stackPointer, Operand.getImmediateOperand(), stackPointer));
 			
 			//perform a store to the top of the stack
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(stackPointerLocation, valueToPush));
+			OperandTranslator.processDestinationMemoryOperand(valueToPush, stackPointerLocation, instructionArrayList, tempRegisterNum);
 		}
 		
 		else

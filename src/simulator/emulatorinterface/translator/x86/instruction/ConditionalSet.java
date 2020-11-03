@@ -1,6 +1,7 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
 import generic.Operand;
@@ -17,14 +18,14 @@ public class ConditionalSet implements X86StaticInstructionHandler
 		if((operand1.isIntegerRegisterOperand()) && 
 				operand2==null && operand3==null)
 		{
-			instructionArrayList.appendInstruction(Instruction.getMoveInstruction(operand1, 
-					Operand.getImmediateOperand()));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getEFlagsRegister(), 
+					Operand.getImmediateOperand(), operand1));
 		}
 		
 		else if(operand1.isMemoryOperand())
 		{
 			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operand1, 
-					Operand.getImmediateOperand()));
+					Registers.getEFlagsRegister()));
 		}
 		
 		else

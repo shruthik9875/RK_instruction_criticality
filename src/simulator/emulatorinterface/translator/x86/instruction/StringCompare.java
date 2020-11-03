@@ -22,6 +22,7 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
 import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
@@ -42,52 +43,39 @@ public class StringCompare implements X86StaticInstructionHandler
 		
 		if(operand1==null && operand2==null && operand3==null)
 		{
-			sourceLocation = Operand.getMemoryOperand(Registers.getSourceIndexRegister(),
-					null);
+			sourceLocation = OperandTranslator.processSourceMemoryOperand(Registers.getSourceIndexRegister(), instructionArrayList, tempRegisterNum, true);
 			
-			destinationLocation = Operand.getMemoryOperand(Registers.getDestinationIndexRegister(),
-					null);
+			destinationLocation = OperandTranslator.processSourceMemoryOperand(Registers.getDestinationIndexRegister(), instructionArrayList, tempRegisterNum, true);
 			
-			//Load the value at the sourceLocation in a temporary register
-			Operand sourceIndex = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(sourceLocation, sourceIndex));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sourceLocation, destinationLocation, Registers.getEFlagsRegister()));
 			
-			
-			//Load the value at the destination Location in a temporary register
-			Operand destinationIndex = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(destinationLocation, destinationIndex));
-
-			//Perform compare operation
-			IntegerALUExplicitDestination integerALUExplicitDestination = 
-						new IntegerALUExplicitDestination();
-			
-			integerALUExplicitDestination.handle(instructionPointer, sourceIndex, 
-					destinationIndex, null, instructionArrayList, tempRegisterNum);
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getSourceIndexRegister(), Operand.getImmediateOperand(), Registers.getSourceIndexRegister()));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getDestinationIndexRegister(), Operand.getImmediateOperand(), Registers.getDestinationIndexRegister()));
 		}
 		
 		
-		else if(operand1.isMemoryOperand() && operand2.isMemoryOperand() &&
-				operand3==null)
-		{
-			sourceLocation = operand2;
-			destinationLocation = operand1;
-			
-			//Load the value at the sourceLocation in a temporary register
-			Operand sourceIndex = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(sourceLocation, sourceIndex));
-			
-			//Load the value at the destination Location in a temporary register
-			Operand destinationIndex = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(destinationLocation, destinationIndex));
-
-			//Perform compare operation
-//			IntegerALUExplicitDestination integerALUExplicitDestination = 
-//						new IntegerALUExplicitDestination();
+//		else if(operand1.isMemoryOperand() && operand2.isMemoryOperand() &&
+//				operand3==null)
+//		{
+//			sourceLocation = operand2;
+//			destinationLocation = operand1;
 //			
-//			integerALUExplicitDestination.handle(instructionPointer, sourceIndex, 
-//					destinationIndex, null, instructionArrayList, tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sourceIndex, destinationIndex, destinationIndex));
-		}
+//			//Load the value at the sourceLocation in a temporary register
+//			Operand sourceIndex = Registers.getTempIntReg(tempRegisterNum);
+//			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(sourceLocation, sourceIndex));
+//			
+//			//Load the value at the destination Location in a temporary register
+//			Operand destinationIndex = Registers.getTempIntReg(tempRegisterNum);
+//			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(destinationLocation, destinationIndex));
+//
+//			//Perform compare operation
+////			IntegerALUExplicitDestination integerALUExplicitDestination = 
+////						new IntegerALUExplicitDestination();
+////			
+////			integerALUExplicitDestination.handle(instructionPointer, sourceIndex, 
+////					destinationIndex, null, instructionArrayList, tempRegisterNum);
+//			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sourceIndex, destinationIndex, destinationIndex));
+//		}
 		
 		else
 		{

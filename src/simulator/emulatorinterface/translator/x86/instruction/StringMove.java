@@ -22,10 +22,11 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
 import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
-import generic.Instruction;
 import generic.Operand;
+import generic.Instruction;
 import generic.InstructionList;
 
 public class StringMove implements X86StaticInstructionHandler 
@@ -36,36 +37,24 @@ public class StringMove implements X86StaticInstructionHandler
 			TempRegisterNum tempRegisterNum) 
 					throws InvalidInstructionException
 	{
-		Operand sourceLocation, destinationLocation;
+		Operand sourceLocation;
 		
 		if(operand1==null && operand2==null && operand3==null)
 		{
-			sourceLocation = Operand.getMemoryOperand(Registers.getSourceIndexRegister(),
-					null);
+			sourceLocation = OperandTranslator.processSourceMemoryOperand(Operand.getMemoryOperand(Registers.getSourceIndexRegister(), null), instructionArrayList, tempRegisterNum, true);
 			
-			destinationLocation = Operand.getMemoryOperand(Registers.getDestinationIndexRegister(),
-					null);
+			OperandTranslator.processDestinationMemoryOperand(sourceLocation, Operand.getMemoryOperand(Registers.getDestinationIndexRegister(), null), instructionArrayList, tempRegisterNum);
 			
-			//Load the value at the sourceLocation in a temporary register
-			Operand tempRegister = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(sourceLocation, tempRegister));
-			
-			//Store the value in tempRegister in destination location
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(destinationLocation, tempRegister));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getSourceIndexRegister(), Operand.getImmediateOperand(), Registers.getSourceIndexRegister()));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getDestinationIndexRegister(), Operand.getImmediateOperand(), Registers.getDestinationIndexRegister()));
 		}
 		
 		else if(operand1.isMemoryOperand() && operand2.isMemoryOperand() &&
 				operand3==null)
 		{
-			sourceLocation = operand2;
-			destinationLocation = operand1;
+			sourceLocation = OperandTranslator.processSourceMemoryOperand(operand2, instructionArrayList, tempRegisterNum, true);
 			
-			//Load the value at the sourceLocation in a temporary register
-			Operand tempRegister = Registers.getTempIntReg(tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(sourceLocation, tempRegister));
-			
-			//Store the value in tempRegister in destination location
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(destinationLocation, tempRegister));
+			OperandTranslator.processDestinationMemoryOperand(sourceLocation, operand1, instructionArrayList, tempRegisterNum);
 		}
 		
 		else

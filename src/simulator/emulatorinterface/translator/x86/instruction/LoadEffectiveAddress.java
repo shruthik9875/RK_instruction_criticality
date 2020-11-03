@@ -21,7 +21,6 @@
 
 package emulatorinterface.translator.x86.instruction;
 
-import main.CustomObjectPool;
 import emulatorinterface.translator.InvalidInstructionException;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
@@ -40,18 +39,13 @@ public class LoadEffectiveAddress implements X86StaticInstructionHandler
 		if((operand1.isIntegerRegisterOperand()) && 
 				operand2.isMemoryOperand() && operand3==null)
 		{
-			if(operand2.getMemoryLocationSecondOperand()==null)
-			{
-				//If b is invalid operand, operand1 = a
-				instructionArrayList.appendInstruction(Instruction.getMoveInstruction(operand1, 
-						operand2.getMemoryLocationFirstOperand()));
-			}
-			else
-			{
-				//operand1=a+b
-				instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand2.getMemoryLocationFirstOperand(),
-						operand2.getMemoryLocationSecondOperand(), operand1));
-			}
+			Operand srcOpnd1, srcOpnd2, destOpnd;
+			
+			destOpnd = operand1;
+			srcOpnd1 = operand2.getMemoryLocationFirstOperand();
+			srcOpnd2 = operand2.getMemoryLocationSecondOperand();
+			
+			instructionArrayList.appendInstruction(Instruction.getLEA(srcOpnd1, srcOpnd2, destOpnd));
 		}
 		else
 		{

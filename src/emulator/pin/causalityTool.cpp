@@ -215,6 +215,18 @@ void sendTimerPacket(int tid, bool compulsory) {
 		}
 	}
 }
+bool isThreadBeyondNumberOfCores(int threadID)
+{
+	int index;
+	for(index=0; index < MaxNumActiveThreads; index++)
+	{
+		if(threadMapping[index] == (unsigned int)threadID)
+			return false;
+		if(isThreadActive[index] == false)
+			return false;
+	}
+	return true;
+}
 int findThreadMapping(unsigned int id)
 {
 	int index;
@@ -223,9 +235,10 @@ int findThreadMapping(unsigned int id)
 		if(threadMapping[index] == id)
 			return index;
 	}
-	cout<<"FATAL ERROR : ThreadMapping cannot resolve";
-	fflush(stdout);
-	exit(0);
+//	cout<<"FATAL ERROR : ThreadMapping cannot resolve " << id << endl;
+	return 1;
+//	fflush(stdout);
+//	exit(0);
 }
 #define cmp(a)	(rtn_name->find(a) != string::npos)
 
@@ -257,10 +270,19 @@ int findParentSegment(long parent)
 			return index;
 	}
 	cout<<"FATAL ERROR--- cannot find parent\n";
-	return -1;
+	return 0;
 }
 
 VOID ThreadStart(THREADID threadid, CONTEXT *ctxt, INT32 flags, VOID *v) {
+cout << "threadstart() : tid = " << threadid << " " << isThreadBeyondNumberOfCores((int)threadid) << endl;
+	if(isThreadBeyondNumberOfCores((int)threadid)) {
+		return;
+	}
+
+	if(threadid != 45) {
+		return;
+	}
+
 	PIN_MutexLock(&mainLockForPintool);
 	numThreads++;
 	livethreads++;
@@ -294,6 +316,7 @@ VOID ThreadStart(THREADID threadid, CONTEXT *ctxt, INT32 flags, VOID *v) {
 	fflush(stdout);
 	pumpingStatus[i] = true;
 	threadid = findThreadMapping(threadid);
+	cout << "app thread mapped to tejas thread " << threadid << endl;
 	tst->onThread_start(threadid);
 	while (tst->analysisFn(threadid, parent, CHILD_START, PIN_GetParentTid()) == -1) {
 				PIN_Yield();
@@ -324,6 +347,9 @@ VOID ThreadFini(THREADID tid, const CONTEXT *ctxt, INT32 flags, VOID *v) {
 
 //Pass a memory read record
 VOID RecordMemRead(THREADID tid, VOID * ip, VOID * addr) {
+
+	if(tid != 45)
+		return;
 	tid= findThreadMapping(tid);
 	if (!isActive(tid))
 		return;
@@ -350,6 +376,9 @@ VOID RecordMemRead(THREADID tid, VOID * ip, VOID * addr) {
 // Pass a memory write record
 VOID RecordMemWrite(THREADID tid, VOID * ip, VOID * addr) {
 
+	if(tid != 45)
+		return;
+
 	tid= findThreadMapping(tid);
 	if (!isActive(tid))
 		return;
@@ -374,6 +403,9 @@ VOID RecordMemWrite(THREADID tid, VOID * ip, VOID * addr) {
 }
 
 VOID BrnFun(THREADID tid, ADDRINT tadr, BOOL taken, VOID *ip) {
+
+	if(tid != 45)
+		return;
 	tid= findThreadMapping(tid);
 	if (!isActive(tid))
 		return;
@@ -538,20 +570,37 @@ VOID printip(THREADID tid, VOID *ip, char *asmString) {
 				instructionIgnorePhase = true;
 			}
 
-		if(numInsToSimulate > 0 && totalNumCISC >= (numInsToIgnore + numInsToSimulate))
+		if(numInsToSimulate > 0)
 		{
-			// Now, we will write -2 packet in shared memory.
-			// This will ensure that complete emulator (PIN) gets stopped.
-			while (tst->onSubset_finish((int)tid, (numCISC[tid])) == -1) {
-				PIN_Yield();
+			bool subsetDone = false;
+//			for(int i = 0; i < MaxNumActiveThreads; i++)
+//			{
+//				if(numCISC[i] >= (numInsToIgnore + numInsToSimulate))
+//				{
+//					subsetDone = true;
+//					break;
+//				}
+//			}
+			if(numCISC[0] >= (numInsToIgnore + numInsToSimulate))
+			{
+				subsetDone = true;
 			}
 
-			cout<<"subset finish called by thread "<<tid<<endl;
-			fflush(stdout);
+			if(subsetDone)
+			{
+				// Now, we will write -2 packet in shared memory.
+				// This will ensure that complete emulator (PIN) gets stopped.
+				while (tst->onSubset_finish((int)tid, (numCISC[tid])) == -1) {
+					PIN_Yield();
+				}
 
-			tst->setSubsetsimComplete(true);
-			// threadAlive[tid] = false;
-			waitForThreadsAndTerminatePin();
+				cout<<"subset finish called by thread "<<tid<<endl;
+				fflush(stdout);
+
+				tst->setSubsetsimComplete(true);
+				// threadAlive[tid] = false;
+				waitForThreadsAndTerminatePin();
+			}
 		}
 	}
 	else
@@ -664,8 +713,13 @@ void Image(IMG img,VOID *v) {
 // Pin calls this function every time a new instruction is encountered
 VOID Instruction(INS ins, VOID *v) {
 
-	//int tid = IARG_THREAD_ID;
+	int tid = IARG_THREAD_ID;
+	//cout << "thread = " << tid << endl;
+	if(isThreadBeyondNumberOfCores(tid))
+		return;
 
+	if(tid != 45)
+		return;
 
 	char *asmChar = NULL;
 	if(traceMethod==File) {

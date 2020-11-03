@@ -23,6 +23,7 @@ package emulatorinterface.translator.x86.instruction;
 
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
 import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
@@ -46,18 +47,13 @@ public class Pop implements X86StaticInstructionHandler
 		{
 			if(operand1.isMemoryOperand())
 			{
-				Operand temporaryIntegerRegister = Registers.getTempIntReg(tempRegisterNum);
-				
-				//stack to temporary-register
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(stackPointerLocation,	temporaryIntegerRegister));
-				
-				//temporary-register to memory
-				instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operand1, temporaryIntegerRegister));
+				Operand temporaryIntegerRegister = OperandTranslator.processSourceMemoryOperand(stackPointerLocation, instructionArrayList, tempRegisterNum, true);
+				OperandTranslator.processDestinationMemoryOperand(temporaryIntegerRegister, stackPointerLocation, instructionArrayList, tempRegisterNum);
 			}
 			else
 			{
 				//stack to operand1 directly
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(stackPointerLocation,	operand1));
+				OperandTranslator.processSourceMemoryOperand(stackPointerLocation, operand1, instructionArrayList, tempRegisterNum);
 			}
 			
 			//stack-pointer = stack-pointer - 4

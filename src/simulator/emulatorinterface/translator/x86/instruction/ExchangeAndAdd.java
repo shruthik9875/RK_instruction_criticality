@@ -22,8 +22,11 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Operand;
+import generic.Instruction;
 import generic.InstructionList;
 
 public class ExchangeAndAdd implements X86StaticInstructionHandler 
@@ -34,12 +37,39 @@ public class ExchangeAndAdd implements X86StaticInstructionHandler
 			TempRegisterNum tempRegisterNum)
 					throws InvalidInstructionException
 	{
-		//TODO Check if the add should be performed before exchange ??
-		Exchange exchange = new Exchange();
-		exchange.handle(instructionPointer, operand1, operand2, operand3, instructionArrayList, tempRegisterNum);
-
-		//Perhaps the order will now change.
-		IntegerALUImplicitDestination addOperation = new IntegerALUImplicitDestination();
-		addOperation.handle(instructionPointer, operand2, operand1, operand3, instructionArrayList, tempRegisterNum);
+		if(operand1.isMemoryOperand() && operand2.isIntegerRegisterOperand() && operand3 == null)
+		{
+			Operand memoryOpnd = operand1;
+			Operand registerOpnd = operand2;
+			
+			// memValueTemp = [memoryOpnd]
+			Operand memValueTemp = OperandTranslator.processSourceMemoryOperand(memoryOpnd, instructionArrayList, tempRegisterNum, true);
+			
+			// sumTemp = registerOpnd + memValueTemp
+			Operand sumTemp = Registers.getTempIntReg(tempRegisterNum);
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(registerOpnd, memValueTemp, sumTemp));
+			
+			// [memoryOpnd] = sumTemp
+			OperandTranslator.processDestinationMemoryOperand(sumTemp, memoryOpnd, instructionArrayList, tempRegisterNum);
+			
+			// registerOpnd = memValueTemp
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(memValueTemp, null, registerOpnd));			
+		}
+		else if(operand1.isIntegerRegisterOperand() && operand2.isIntegerRegisterOperand() && operand3 == null) /*both operands are registers*/
+		{
+			// sumTemp = sourceReg + destReg
+			Operand sumTemp = Registers.getTempIntReg(tempRegisterNum);
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand1, operand2, sumTemp));
+			
+			// sourceReg = destReg
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand1, null, operand2));
+			
+			// destReg = sumTemp
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sumTemp, null, operand1));
+		}
+		else
+		{
+			misc.Error.invalidOperation("Exchange and Add ", operand1, operand2, operand3);
+		}
 	}
 }

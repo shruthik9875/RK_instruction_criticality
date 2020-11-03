@@ -21,7 +21,7 @@ public class Leave implements X86StaticInstructionHandler
 			Operand basePointer = Registers.getBasePointer();
 			
 			//stack-pointer=base-pointer
-			instructionArrayList.appendInstruction(Instruction.getMoveInstruction(stackPointer, basePointer));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(basePointer, null, stackPointer));
 			
 			//pop top of stack to base-pointer
 			(new Pop()).handle(instructionPointer, basePointer, null, null, instructionArrayList, tempRegisterNum);

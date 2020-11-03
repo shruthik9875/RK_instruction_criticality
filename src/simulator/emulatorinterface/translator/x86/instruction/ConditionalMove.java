@@ -22,6 +22,8 @@
 package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.operand.OperandTranslator;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
 import generic.Operand;
@@ -42,7 +44,7 @@ public class ConditionalMove implements X86StaticInstructionHandler
 			(operand2.isIntegerRegisterOperand() || operand2.isImmediateOperand()) &&
 		    (operand3==null))
 		{
-			instructionArrayList.appendInstruction(Instruction.getMoveInstruction(operand1, operand2));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand2, Registers.getEFlagsRegister(), operand1));
 		}
 		
 		//if operand1 = register and operand2 = memory - load
@@ -50,25 +52,26 @@ public class ConditionalMove implements X86StaticInstructionHandler
 				 operand2.isMemoryOperand() && 
 				 operand3==null)
 		{
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand2, operand1));
+			Operand sourceOperand = OperandTranslator.processSourceMemoryOperand(operand2, instructionArrayList, tempRegisterNum, true);
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sourceOperand, Registers.getEFlagsRegister(), operand1));
 		}
 		
-		//if operand1 = memory and operand2 = memory - store
-		else if((operand1.isMemoryOperand()) &&
-				(operand2.isImmediateOperand() || operand2.isIntegerRegisterOperand()) &&
-				(operand3==null))
-		{
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operand2, operand1));
-		}
-		
-		//TODO I doubt if this is a valid instruction !! Anyways found this in an object-code
-		//operand1 can be a data-stored in memory and operand2 can be immediate/register.
-		//first, we load the value at location into temporary register
-		//Then we will store op2 to [temporary-register]
-		else if(operand1.isMemoryOperand() && operand2.isMemoryOperand() && operand3==null)
-		{
-			misc.Error.invalidOperation("Conditional Move", operand1, operand2, operand3);
-		}
+//		//if operand1 = memory and operand2 = memory - store
+//		else if((operand1.isMemoryOperand()) &&
+//				(operand2.isImmediateOperand() || operand2.isIntegerRegisterOperand()) &&
+//				(operand3==null))
+//		{
+//			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operand2, operand1));
+//		}
+//		
+//		//TODO I doubt if this is a valid instruction !! Anyways found this in an object-code
+//		//operand1 can be a data-stored in memory and operand2 can be immediate/register.
+//		//first, we load the value at location into temporary register
+//		//Then we will store op2 to [temporary-register]
+//		else if(operand1.isMemoryOperand() && operand2.isMemoryOperand() && operand3==null)
+//		{
+//			misc.Error.invalidOperation("Conditional Move", operand1, operand2, operand3);
+//		}
 		
 		else
 		{

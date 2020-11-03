@@ -22,6 +22,7 @@ package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
 import emulatorinterface.translator.x86.operand.OperandTranslator;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
 import generic.InstructionList;
@@ -40,14 +41,13 @@ public class ConditionalJump implements X86StaticInstructionHandler
 		   &&  operand2==null  &&  operand3==null)
 		{
 			jumpLocation = operand1;
-			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(jumpLocation));
+			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(jumpLocation, Registers.getEFlagsRegister()));
 		}
 		
 		else if(operand1.isMemoryOperand() && operand2==null && operand3==null)
 		{
-			jumpLocation = OperandTranslator.getLocationToStoreValue(operand1, tempRegisterNum);
-			instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand1, jumpLocation));
-			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(jumpLocation));
+			jumpLocation = OperandTranslator.processSourceMemoryOperand(operand1, instructionArrayList, tempRegisterNum, true);
+			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(jumpLocation, Registers.getEFlagsRegister()));
 		}
 		
 		else

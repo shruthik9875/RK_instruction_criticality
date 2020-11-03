@@ -23,6 +23,7 @@ package emulatorinterface.translator.x86.instruction;
 
 
 import emulatorinterface.translator.InvalidInstructionException;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.InstructionList;
 import generic.Operand;
@@ -41,14 +42,14 @@ public class Call implements X86StaticInstructionHandler
 			TempRegisterNum tempRegisterNum)
 					throws InvalidInstructionException	
 	{
-		//push the next instruction pointer on to the stack
-		//TODO Check if the NEXT_INSTRUCTION can be computed
-		Operand nextInstruction = Operand.getImmediateOperand();
-		new Push().handle(instructionPointer, nextInstruction, null, null, instructionArrayList, tempRegisterNum);
-		
 		if((operand1.isImmediateOperand() || operand1.isIntegerRegisterOperand() || operand1.isMemoryOperand()) 
 		   &&  operand2==null  &&   operand3==null)
 		{
+			//push the next instruction pointer on to the stack
+			//TODO Check if the NEXT_INSTRUCTION can be computed
+			Operand nextInstruction = Registers.getInstructionPointer();
+			new Push().handle(instructionPointer, nextInstruction, null, null, instructionArrayList, tempRegisterNum);
+			
 			//Unconditional jump to a new location
 			(new UnconditionalJump()).handle(instructionPointer, operand1, null, null, instructionArrayList, tempRegisterNum);
 		}

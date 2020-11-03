@@ -12,14 +12,31 @@ public class VisaHandlerSelector
 	private static DynamicInstructionHandler floatALU;
 	private static DynamicInstructionHandler floatMul;
 	private static DynamicInstructionHandler floatDiv;
+	private static DynamicInstructionHandler integerVectorALU;
+	private static DynamicInstructionHandler integerVectorMul;
+	private static DynamicInstructionHandler floatVectorALU;
+	private static DynamicInstructionHandler floatVectorMul;
+	private static DynamicInstructionHandler FMA;
+	private static DynamicInstructionHandler vectorFMA;
+	private static DynamicInstructionHandler loadAGU;
 	private static DynamicInstructionHandler load;
+	private static DynamicInstructionHandler storeAGU;
 	private static DynamicInstructionHandler store;
 	private static DynamicInstructionHandler jump;
 	private static DynamicInstructionHandler branch;
-	private static DynamicInstructionHandler mov;
-	private static DynamicInstructionHandler xchg;
+	private static DynamicInstructionHandler AES;
+	private static DynamicInstructionHandler vectorString;
+	private static DynamicInstructionHandler bitScan;
+	private static DynamicInstructionHandler vectorShuffle;
+	private static DynamicInstructionHandler LEA;
 	private static DynamicInstructionHandler acceleratedOp;
 	private static DynamicInstructionHandler nop;
+	private static DynamicInstructionHandler cpuid;
+	private static DynamicInstructionHandler mfence;
+	private static DynamicInstructionHandler sfence;
+	private static DynamicInstructionHandler lfence;
+	private static DynamicInstructionHandler readprefetch;
+	private static DynamicInstructionHandler writeprefetch;
 	private static DynamicInstructionHandler interrupt;
 
 	public static DynamicInstructionHandler selectHandler(OperationType operationType)
@@ -54,8 +71,32 @@ public class VisaHandlerSelector
 			case floatDiv:
 				return floatDiv;
 				
+			case integerVectorALU:
+				return integerVectorALU;
+				
+			case integerVectorMul:
+				return integerVectorMul;
+				
+			case floatVectorALU:
+				return floatVectorALU;
+				
+			case floatVectorMul:
+				return floatVectorMul;
+				
+			case FMA:
+				return FMA;
+				
+			case vectorFMA:
+				return vectorFMA;
+				
+			case loadAGU:
+				return loadAGU;
+				
 			case load:
 				return load;
+				
+			case storeAGU:
+				return storeAGU;
 				
 			case store:
 				return store;
@@ -66,14 +107,41 @@ public class VisaHandlerSelector
 			case branch:
 				return branch;
 				
-			case mov:
-				return mov;
+			case AES:
+				return AES;
 				
-			case xchg:
-				return xchg;
+			case vectorString:
+				return vectorString;
+				
+			case bitScan:
+				return bitScan;
+				
+			case vectorShuffle:
+				return vectorShuffle;
+				
+			case LEA:
+				return LEA;
 				
 			case acceleratedOp:
 				return acceleratedOp;
+				
+			case cpuid:
+				return cpuid;
+				
+			case mfence:
+				return mfence;
+				
+			case sfence:
+				return sfence;
+				
+			case lfence:
+				return lfence;
+				
+			case read_prefetch:
+				return readprefetch;
+				
+			case write_prefetch:
+				return writeprefetch;
 				
 			case nop:
 				return nop;
@@ -97,14 +165,31 @@ public class VisaHandlerSelector
 		floatALU = new FloatALU();
 		floatMul = new FloatMul();
 		floatDiv = new FloatDiv();
+		integerVectorALU = new IntegerVectorALU();
+		integerVectorMul = new IntegerVectorMul();
+		floatVectorALU = new FloatVectorALU();
+		floatVectorMul = new FloatVectorMul();
+		FMA = new FMA();
+		vectorFMA = new VectorFMA();
+		loadAGU = new LoadAGU();
 		load = new Load();
+		storeAGU = new StoreAGU();
 		store = new Store();
 		jump = new Jump();
 		branch = new Branch();
-		mov = new Mov();
-		xchg = new Xchg();
+		AES = new AES();
+		vectorString = new VectorString();
+		bitScan = new BitScan();
+		vectorShuffle = new VectorShuffle();
+		LEA = new LEA();
 		acceleratedOp = new AcceleratedOp();
 		nop = new NOP();
+		cpuid = new CPUID();
+		mfence = new MFence();
+		sfence = new SFence();
+		lfence = new LFence();
+		readprefetch = new ReadPrefetch();
+		writeprefetch = new WritePrefetch();
 		interrupt = new Interrupt();
 	}
 }

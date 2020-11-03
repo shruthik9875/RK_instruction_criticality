@@ -49,8 +49,7 @@ public class IntegerMultiplication implements X86StaticInstructionHandler
 			//if operand1 is a memory operand, then we must first fetch the value at its location
 			if(operand1.isMemoryOperand())
 			{
-				multiplier = OperandTranslator.getLocationToStoreValue(operand1, tempRegisterNum);
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand1,	multiplier));				
+				multiplier = OperandTranslator.processSourceMemoryOperand(operand1, instructionArrayList, tempRegisterNum, true);
 			}
 			else
 			{
@@ -59,22 +58,28 @@ public class IntegerMultiplication implements X86StaticInstructionHandler
 			
 			Operand accumulatorRegister = Registers.getAccumulatorRegister();
 			
+			/*
+			 * EAX is multiplied by multiplier
+			 * lower significant bits in EAX
+			 * higher significant bits in EDX
+			 */
+			
 			instructionArrayList.appendInstruction(Instruction.getIntegerMultiplicationInstruction
 					(accumulatorRegister, multiplier, accumulatorRegister));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(accumulatorRegister, multiplier, Registers.getDataRegister()));
 		}
 
 		else if(    
 			   (operand1.isIntegerRegisterOperand()) &&
 			   (operand2.isImmediateOperand() || operand2.isIntegerRegisterOperand() || operand2.isMemoryOperand()) &&
-				operand3==null)
+			   (operand3==null || operand3.isImmediateOperand()))
 		{
 			multiplicand = operand1;
 			
 			//if operand1 is a memory operand, then we must first fetch the value at its location
 			if(operand2.isMemoryOperand())
 			{
-				multiplier = OperandTranslator.getLocationToStoreValue(operand2, tempRegisterNum);
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand2, multiplier));				
+				multiplier = OperandTranslator.processSourceMemoryOperand(operand2, instructionArrayList, tempRegisterNum, true);
 			}
 
 			else
@@ -85,31 +90,7 @@ public class IntegerMultiplication implements X86StaticInstructionHandler
 			//perform multiplication operation and store the result in operand1
 			instructionArrayList.appendInstruction(Instruction.getIntegerMultiplicationInstruction
 					(multiplicand, multiplier, multiplicand));
-		}
-		
-
-		//If all the three operands are valid, then the operand1 is a general register, 
-		//operand2 is a general register or memory-value and operand3 must be an immediate value
-		else if(    
-			(operand1.isIntegerRegisterOperand()) &&
-			(operand2.isIntegerRegisterOperand() || operand2.isMemoryOperand()) &&
-			 operand3.isImmediateOperand())
-		{
-			multiplier = operand3;
-			
-			//if operand1 is a memory operand, then we must first fetch the value at its location
-			if(operand2.isMemoryOperand())
-			{
-				multiplicand = OperandTranslator.getLocationToStoreValue(operand2, tempRegisterNum);
-				instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operand2, multiplicand));				
-			}
-			else
-			{
-				multiplicand = operand2;
-			}
-
-			instructionArrayList.appendInstruction(Instruction.getIntegerMultiplicationInstruction(
-					multiplicand, multiplier, operand1));
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(multiplicand, multiplier, multiplicand));
 		}
 		
 		else
