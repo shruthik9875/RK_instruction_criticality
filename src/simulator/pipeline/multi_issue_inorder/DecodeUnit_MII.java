@@ -2,6 +2,7 @@ package pipeline.multi_issue_inorder;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.HashMap;
 
 import config.EnergyConfig;
 import config.SimulationConfig;
@@ -34,6 +35,8 @@ public class DecodeUnit_MII extends SimulationElement{
 	
 	long instCtr; //for debug
 	
+	public HashMap<Long, FunctionalUnitType> assignedFUType;
+	
 	public DecodeUnit_MII(Core core, MultiIssueInorderExecutionEngine execEngine)
 	{
 		/*
@@ -52,6 +55,8 @@ public class DecodeUnit_MII extends SimulationElement{
 		lastValidIPSeen = -1;
 		
 		instCtr = 0;
+		
+		assignedFUType = new HashMap<Long, FunctionalUnitType>();
 	}
 
 	
@@ -83,11 +88,63 @@ public class DecodeUnit_MII extends SimulationElement{
 				}
 				
 				//check for structural hazards
+				FunctionalUnitType[] FUType = OpTypeToFUTypeMapping.getFUType(ins.getOperationType());
 				long FURequest = 0;
-				if(OpTypeToFUTypeMapping.getFUType(ins.getOperationType()) != FunctionalUnitType.inValid)
+				
+				//int functionality = 6;
+				FunctionalUnitType assignedFUType = FunctionalUnitType.inValid;
+				
+				if(FUType[0] != FunctionalUnitType.inValid)
 				{
-					FURequest = containingExecutionEngine.getExecutionCore().requestFU(
-							OpTypeToFUTypeMapping.getFUType(ins.getOperationType()));
+					for(int i = 0; i < FUType.length; i++)
+					{
+						/*
+						if(FUType[i].compareTo(FunctionalUnitType.FMA) != 0)
+						{
+							functionality = 0;		
+						}
+						else
+						{
+							switch(opType)
+							{
+								case floatALU:	{
+													functionality = 0;
+													break;
+												}
+								case floatMul:	{
+													functionality = 1;
+													break;
+												}
+								case floatVectorALU:	{
+													functionality = 2;
+													break;
+												}
+								case floatVectorMul:	{
+													functionality = 3;
+													break;
+												}
+								case FMA:	{
+													functionality = 4;
+													break;
+												}
+								case vectorFMA:	{
+													functionality = 5;
+													break;
+												}
+								default : 		{
+													misc.Error.showErrorAndExit("requesting unsupported operation " + opType + " from an FMA");
+												}
+							}
+						}
+						*/
+						
+						FURequest = containingExecutionEngine.getExecutionCore().requestFU(FUType[i], 0);
+						if(FURequest <= 0)
+						{
+							assignedFUType = FUType[i];
+							break;
+						}
+					}
 				
 					if(FURequest > 0)
 					{
@@ -96,26 +153,13 @@ public class DecodeUnit_MII extends SimulationElement{
 				}
 				
 				incrementNumDecodes(1);
-   				
+				
+				this.assignedFUType.put(ins.getSerialNo(), assignedFUType);
+				
 				//add destination register of ins to list of outstanding registers
 				if(ins.getOperationType() == OperationType.load)
 				{
 					addToValueReadyArray(ins.getDestinationOperand(), Long.MAX_VALUE);
-				}
-				else if(ins.getOperationType() == OperationType.xchg)
-				{
-					addToValueReadyArray(ins.getSourceOperand1(),
-							GlobalClock.getCurrentTime()
-								+ containingExecutionEngine.getExecutionCore().getFULatency(
-										OpTypeToFUTypeMapping.getFUType(ins.getOperationType())));
-					if(ins.getSourceOperand1().getValue() != ins.getSourceOperand2().getValue()
-							|| ins.getSourceOperand1().getOperandType() != ins.getSourceOperand2().getOperandType())
-					{
-						addToValueReadyArray(ins.getSourceOperand2(),
-								GlobalClock.getCurrentTime()
-									+ containingExecutionEngine.getExecutionCore().getFULatency(
-											OpTypeToFUTypeMapping.getFUType(ins.getOperationType())));
-					}
 				}
 				else
 				{
@@ -124,7 +168,7 @@ public class DecodeUnit_MII extends SimulationElement{
 						addToValueReadyArray(ins.getDestinationOperand(),
 											GlobalClock.getCurrentTime()
 												+ containingExecutionEngine.getExecutionCore().getFULatency(
-														OpTypeToFUTypeMapping.getFUType(ins.getOperationType())));
+														assignedFUType, 0));
 					}
 				}
 				

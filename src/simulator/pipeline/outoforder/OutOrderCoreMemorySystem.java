@@ -232,4 +232,18 @@ public class OutOrderCoreMemorySystem extends CoreMemorySystem {
 		getLsqueue().NoOfForwards = numValueForwardings;
 	}
 
+
+
+	@Override
+	public long getNumberOfSoftwareReadPrefetches() {
+		return getLsqueue().NoOfSoftwareReadPrefetch;
+	}
+
+
+
+	@Override
+	public long getNumberOfSoftwareWritePrefetches() {
+		return getLsqueue().NoOfSoftwareWritePrefetch;
+	}
+
 }

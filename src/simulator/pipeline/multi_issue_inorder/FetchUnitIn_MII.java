@@ -52,7 +52,7 @@ public class FetchUnitIn_MII extends SimulationElement
 		this.ifId_latch = execEngine.getIfIdLatch();
 		
 		this.fetchBufferCapacity = (int)(core.getIssueWidth()
-				* (SystemConfig.core[core.getCore_number()].getICacheLatency()/core.getStepSize()));
+				* SystemConfig.core[core.getCore_number()].getICacheLatency());
 		this.fetchBuffer = new Instruction[this.fetchBufferCapacity];
 		this.fetchFillCount=0;
 		this.fetchBufferIndex=0;
@@ -71,21 +71,16 @@ public class FetchUnitIn_MII extends SimulationElement
 	
 	public void fillFetchBuffer(MultiIssueInorderPipeline inorderPipeline)
 	{
-		if(inputToPipeline.isEmpty())
-			return;
-		
 		Instruction newInstruction=null;
 		for(int i=(this.fetchBufferIndex+this.fetchFillCount)%this.fetchBufferCapacity;this.fetchFillCount<this.fetchBufferCapacity
 				;i = (i+1)%this.fetchBufferCapacity){
 			
-			if(containingExecutionEngine.multiIssueInorderCoreMemorySystem.getiCache().isBusy(newInstruction.getCISCProgramCounter())){
+			if(inputToPipeline.isEmpty()
+					|| containingExecutionEngine.multiIssueInorderCoreMemorySystem.getiCache().isBusy(inputToPipeline.peek(0).getCISCProgramCounter())){
 				break;
 			}
 			
 			newInstruction = inputToPipeline.pollFirst();
-			
-			if(newInstruction == null)
-				return;
 			
 			if(newInstruction.getOperationType() == OperationType.load ||
 					newInstruction.getOperationType() == OperationType.store)

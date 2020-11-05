@@ -67,7 +67,7 @@ public class Operand implements Serializable
 		floatRegisterOperands = new Operand[Registers.getMaxFloatRegisters()];
 		for(int i=0; i<Registers.getMaxFloatRegisters(); i++) {
 			floatRegisterOperands[i] = new Operand();
-			floatRegisterOperands[i].type = OperandType.floatRegister;
+			floatRegisterOperands[i].type = OperandType.vectorRegister;
 			floatRegisterOperands[i].value = i;
 		}
 		
@@ -241,7 +241,7 @@ public class Operand implements Serializable
 	
 	public boolean isFloatRegisterOperand()
 	{
-		return (this.type == OperandType.floatRegister);
+		return (this.type == OperandType.vectorRegister);
 	}
 	
 	private void set(OperandType operandType, long  operandValue)

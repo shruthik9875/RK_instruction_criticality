@@ -28,7 +28,7 @@ public class OperandAvailabilityChecker {
 		}
 		
 		if(tempOpndType == OperandType.integerRegister ||
-				tempOpndType == OperandType.floatRegister)
+				tempOpndType == OperandType.vectorRegister)
 		{
 			RenameTable tempRN;
 			if(tempOpndType	== OperandType.integerRegister)
@@ -37,7 +37,7 @@ public class OperandAvailabilityChecker {
 			}
 			else
 			{
-				tempRN = execEngine.getFloatingPointRenameTable();
+				tempRN = execEngine.getVectorRenameTable();
 			}
 			
 			if(tempRN.getAssociatedRegisterFile().getValueValid(phyReg1) == true

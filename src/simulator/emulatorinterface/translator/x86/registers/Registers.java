@@ -168,6 +168,7 @@ public class Registers
 		floatRegistersHashTable.put("tempFloat1", new Long(26));
 		floatRegistersHashTable.put("tempFloat2", new Long(27));
 		floatRegistersHashTable.put("tempFloat3", new Long(28));
+		floatRegistersHashTable.put("MXCSR", new Long(29));
 	}
 
 	
@@ -315,6 +316,11 @@ public class Registers
  	{
  		return Operand.getIntegerRegister(encodeRegister("rax"));
  	}
+ 	
+ 	public static Operand getDataRegister()
+ 	{
+ 		return Operand.getIntegerRegister(encodeRegister("rdx"));
+ 	}
 
  	public static Operand getTopFPRegister()
  	{
@@ -389,9 +395,24 @@ public class Registers
 		return Operand.getIntegerRegister(encodeRegister("rbp"));
 	}
 
+	public static Operand getBaseIndexRegister() 
+	{
+		return Operand.getIntegerRegister(encodeRegister("rbx"));
+	}
+
+	public static Operand getEFlagsRegister() 
+	{
+		return Operand.getIntegerRegister(encodeRegister("eflags"));
+	}
+
 	public static Operand getFloatingPointControlWord() 
 	{
 		return Operand.getIntegerRegister(encodeRegister("FP_CWORD"));
+	}
+
+	public static Operand getMXCSR() 
+	{
+		return Operand.getFloatRegister(encodeRegister("MXCSR"));
 	}
 
 	public static int getMaxIntegerRegisters() {

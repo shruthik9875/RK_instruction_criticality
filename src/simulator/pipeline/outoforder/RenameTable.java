@@ -110,6 +110,10 @@ public class RenameTable extends SimulationElement{
 		}
 		
 		int newPhyReg = removeFromAvailableList();
+		if(archReg > 63)
+		{
+			System.out.println();
+		}
 		int oldPhyReg = this.archToPhyMapping[threadID][archReg];
 		this.archReg[newPhyReg] = archReg;
 		this.threadID[newPhyReg] = threadID;
@@ -266,7 +270,7 @@ public class RenameTable extends SimulationElement{
 		else
 		{
 			RATpower = new EnergyConfig(execEngine.getContainingCore().getFpRATPower(), numRATAccesses);
-			freeListPower = new EnergyConfig(execEngine.getContainingCore().getFpFreeListPower(), numFreeListAccesses);
+			freeListPower = new EnergyConfig(execEngine.getContainingCore().getVectorFreeListPower(), numFreeListAccesses);
 		}
 		
 		EnergyConfig totalPower = new EnergyConfig(0, 0);

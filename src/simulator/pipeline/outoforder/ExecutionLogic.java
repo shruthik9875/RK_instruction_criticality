@@ -89,8 +89,7 @@ public class ExecutionLogic extends SimulationElement {
 		reorderBufferEntry.setExecuted(true);
 		
 		//wake up dependent instructions
-		if(reorderBufferEntry.getInstruction().getDestinationOperand() != null
-				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
+		if(reorderBufferEntry.getInstruction().getDestinationOperand() != null)
 		{
 			performBroadCast(reorderBufferEntry);
 			incrementResultsBroadcastBusAccesses(1);
@@ -122,20 +121,6 @@ public class ExecutionLogic extends SimulationElement {
 			WakeUpLogic.wakeUpLogic(core,
 									reorderBufferEntry.getInstruction().getDestinationOperand().getOperandType(),
 									reorderBufferEntry.getPhysicalDestinationRegister(),
-									reorderBufferEntry.getThreadID(),
-									(reorderBufferEntry.pos + 1)%ROB.MaxROBSize);
-		}
-		else if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			WakeUpLogic.wakeUpLogic(core,
-									reorderBufferEntry.getInstruction().getSourceOperand1().getOperandType(),
-									reorderBufferEntry.getOperand1PhyReg1(),
-									reorderBufferEntry.getThreadID(),
-									(reorderBufferEntry.pos + 1)%ROB.MaxROBSize);
-			
-			WakeUpLogic.wakeUpLogic(core,
-									reorderBufferEntry.getInstruction().getSourceOperand2().getOperandType(),
-									reorderBufferEntry.getOperand2PhyReg1(),
 									reorderBufferEntry.getThreadID(),
 									(reorderBufferEntry.pos + 1)%ROB.MaxROBSize);
 		}

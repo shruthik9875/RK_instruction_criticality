@@ -22,6 +22,7 @@ package generic;
 
 import java.io.Serializable;
 
+import emulatorinterface.translator.x86.registers.Registers;
 import main.CustomObjectPool;
 
 public class Instruction implements Serializable
@@ -146,13 +147,6 @@ public class Instruction implements Serializable
 		return ins;
 	}
 	
-	public static Instruction getMoveInstruction(Operand destinationOperand, Operand sourceOperand)
-	{
-		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
-		ins.set(OperationType.mov, sourceOperand, null, destinationOperand);
-		return ins;
-	}
-	
 	public static Instruction getNOPInstruction()
 	{
 		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
@@ -175,13 +169,6 @@ public class Instruction implements Serializable
 		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
 		ins.set(OperationType.integerMul, sourceOperand1, sourceOperand2, 
 				destinationOperand);
-		return ins;
-	}
-	
-	public static Instruction getExchangeInstruction(Operand operand1, Operand operand2)
-	{
-		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
-		ins.set(OperationType.xchg, operand1, operand2, null);
 		return ins;
 	}
 	
@@ -219,11 +206,67 @@ public class Instruction implements Serializable
 		return ins;
 	}
 	
-	
-	public static Instruction getBranchInstruction(Operand newInstructionAddress)
+	public static Instruction getIntVectorALU(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
 	{
 		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
-		ins.set(OperationType.branch, newInstructionAddress, null, null);
+		ins.set(OperationType.integerVectorALU, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getIntVectorMul(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.integerVectorMul, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getFloatVectorALU(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.floatVectorALU, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getFloatVectorMul(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.floatVectorMul, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	/*
+	 * dest = dest + (src1 * src2)
+	 */
+	public static Instruction getFMA(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.FMA, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+
+	public static Instruction getVectorFMA(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.vectorFMA, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getBranchInstruction(Operand newInstructionAddress, Operand EFlagsRegister)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.branch, newInstructionAddress, EFlagsRegister, null);
 		return ins;
 	}
 	
@@ -241,10 +284,110 @@ public class Instruction implements Serializable
 		return ins;
 	}
 	
+	public static Instruction getLoadAGUInstruction(Operand sourceOperand1, Operand sourceOperand2, Operand destinationRegister)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.loadAGU, sourceOperand1, sourceOperand2, destinationRegister);
+		return ins;
+	}
+	
 	public static Instruction getStoreInstruction(Operand memoryLocation, Operand sourceOperand)
 	{
 		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
 		ins.set(OperationType.store, memoryLocation, sourceOperand, null);
+		return ins;
+	}
+	
+	public static Instruction getStoreAGUInstruction(Operand sourceOperand1, Operand sourceOperand2, Operand destinationRegister)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.storeAGU, sourceOperand1, sourceOperand2, destinationRegister);
+		return ins;
+	}
+	
+	public static Instruction getAES(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)//TODO AES is 2 operand or 3 operand?
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.AES, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getVectorString(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.vectorString, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getBitScan(Operand sourceOperand1, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.bitScan, sourceOperand1, null,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getVectorShuffle(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.vectorShuffle, sourceOperand1, sourceOperand2,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getLEA(Operand sourceOperand1, 
+			Operand sourceOperand2, Operand destinationOperand)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.LEA, sourceOperand1, null,
+				destinationOperand);
+		return ins;
+	}
+	
+	public static Instruction getCPUIDInstruction()
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.cpuid, null, null, null);
+		return ins;
+	}
+	
+	public static Instruction getMFenceInstruction()
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.mfence, null, null, null);
+		return ins;
+	}
+	
+	public static Instruction getSFenceInstruction()
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.sfence, null, null, null);
+		return ins;
+	}
+	
+	public static Instruction getLFenceInstruction()
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.lfence, null, null, null);
+		return ins;
+	}
+	
+	public static Instruction getReadPrefetch(Operand memoryLocation, Operand cacheLevelToPrefetchTo)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.read_prefetch, memoryLocation, cacheLevelToPrefetchTo, null);
+		return ins;
+	}
+	
+	public static Instruction getWritePrefetch(Operand memoryLocation)
+	{
+		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
+		ins.set(OperationType.write_prefetch, memoryLocation, null, null);
 		return ins;
 	}
 	

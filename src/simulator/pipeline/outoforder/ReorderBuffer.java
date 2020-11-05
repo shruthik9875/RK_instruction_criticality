@@ -36,11 +36,17 @@ public class ReorderBuffer extends SimulationElement{
 	int head;
 	int tail;
 	
+	int numCPUIDsInBuffer;
+	int numMFencesInBuffer;
+	int numSFencesInBuffer;
+	int numLFencesInBuffer;
+	
 	int stall1Count;
 	int stall2Count;
 	int stall3Count;
 	int stall4Count;
 	int stall5Count;
+	int stall6Count;
 	long branchCount;
 	long mispredCount;
 	long jumpCount;
@@ -68,11 +74,17 @@ public class ReorderBuffer extends SimulationElement{
 			ROB[i] = new ReorderBufferEntry(i, execEngine);
 		}
 		
+		numCPUIDsInBuffer = 0;
+		numMFencesInBuffer = 0;
+		numSFencesInBuffer = 0;
+		numLFencesInBuffer = 0;
+		
 		stall1Count = 0;
 		stall2Count = 0;
 		stall3Count = 0;
 		stall4Count = 0;
 		stall5Count = 0;
+		stall6Count = 0;
 		mispredCount = 0;
 		branchCount = 0;
 		lastValidIPSeen = -1;
@@ -166,6 +178,10 @@ public class ReorderBuffer extends SimulationElement{
 		if(execEngine.isToStall5())
 		{
 			stall5Count++;
+		}
+		if(execEngine.isToStall6())
+		{
+			stall6Count++;
 		}
 		
 		if(execEngine.isToStall5() == true /*pipeline stalled due to branch mis-prediction*/)
@@ -281,6 +297,26 @@ public class ReorderBuffer extends SimulationElement{
 					}
 					
 					execEngine.getCoreMemorySystem().issueLSQCommit(first);
+				}
+				
+				if(firstInstruction.getOperationType() == OperationType.cpuid)
+				{
+					decrementNumCPUIDsInBuffer();
+				}
+				
+				if(firstInstruction.getOperationType() == OperationType.mfence)
+				{
+					decrementNumMFencesInBuffer();
+				}
+				
+				if(firstInstruction.getOperationType() == OperationType.sfence)
+				{
+					decrementNumSFencesInBuffer();
+				}
+				
+				if(firstInstruction.getOperationType() == OperationType.lfence)
+				{
+					decrementNumLFencesInBuffer();
 				}
 				
 				if(EmulatorConfig.storeExecutionTraceInAFile == true)
@@ -539,6 +575,54 @@ public class ReorderBuffer extends SimulationElement{
 		}
 	}
 	
+	public int getNumCPUIDsInBuffer() {
+		return numCPUIDsInBuffer;
+	}
+
+	public void incrementNumCPUIDsInBuffer() {
+		this.numCPUIDsInBuffer++;
+	}
+
+	public void decrementNumCPUIDsInBuffer() {
+		this.numCPUIDsInBuffer--;
+	}
+
+	public int getNumMFencesInBuffer() {
+		return numMFencesInBuffer;
+	}
+
+	public void incrementNumMFencesInBuffer() {
+		this.numMFencesInBuffer++;
+	}
+
+	public void decrementNumMFencesInBuffer() {
+		this.numMFencesInBuffer--;
+	}
+
+	public int getNumSFencesInBuffer() {
+		return numSFencesInBuffer;
+	}
+
+	public void incrementNumSFencesInBuffer() {
+		this.numSFencesInBuffer++;
+	}
+
+	public void decrementNumSFencesInBuffer() {
+		this.numSFencesInBuffer--;
+	}
+
+	public int getNumLFencesInBuffer() {
+		return numLFencesInBuffer;
+	}
+
+	public void incrementNumLFencesInBuffer() {
+		this.numLFencesInBuffer++;
+	}
+
+	public void decrementNumLFencesInBuffer() {
+		this.numLFencesInBuffer--;
+	}
+
 	public int getMaxROBSize()
 	{
 		return MaxROBSize;

@@ -239,7 +239,9 @@ public abstract class CoreMemorySystem extends SimulationElement
 	
 	public abstract long getNumberOfMemoryRequests();	
 	public abstract long getNumberOfLoads();	
-	public abstract long getNumberOfStores();	
+	public abstract long getNumberOfStores();		
+	public abstract long getNumberOfSoftwareReadPrefetches();	
+	public abstract long getNumberOfSoftwareWritePrefetches();	
 	public abstract long getNumberOfValueForwardings();
 	public abstract void setNumberOfMemoryRequests(long numMemoryRequests);	
 	public abstract void setNumberOfLoads(long numLoads);	

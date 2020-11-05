@@ -9,6 +9,8 @@ import generic.GlobalClock;
 import generic.Instruction;
 import generic.OperationType;
 import generic.RequestType;
+import memorysystem.AddressCarryingEvent;
+import memorysystem.Cache;
 
 /**
  * represents an entry in the instruction window
@@ -104,8 +106,8 @@ public class IWEntry {
 	
 	boolean issueOthers()
 	{
-		FunctionalUnitType FUType = OpTypeToFUTypeMapping.getFUType(opType);
-		if(FUType == FunctionalUnitType.inValid)
+		FunctionalUnitType[] FUType = OpTypeToFUTypeMapping.getFUType(opType);
+		if(FUType[0] == FunctionalUnitType.inValid)
 		{
 			associatedROBEntry.setIssued(true);
 			associatedROBEntry.setFUInstance(0);
@@ -119,8 +121,166 @@ public class IWEntry {
 		long FURequest = 0;	//will be <= 0 if an FU was obtained
 		//will be > 0 otherwise, indicating how long before
 		//	an FU of the type will be available
+		
+		FunctionalUnitType assignedFUType = FunctionalUnitType.no_of_types;
 
-		FURequest = execEngine.getExecutionCore().requestFU(FUType);
+		for(int i = 0; i < FUType.length; i++)
+		{
+			FURequest = execEngine.getExecutionCore().requestFU(FUType[i], 0);
+			if(FURequest <= 0)
+			{
+				assignedFUType = FUType[i];
+				break;
+			}
+		}
+		
+		if(FURequest <= 0)
+		{
+			if(opType != OperationType.load
+					&& opType != OperationType.store
+					&& opType != OperationType.read_prefetch
+					&& opType != OperationType.write_prefetch)
+			{
+				associatedROBEntry.setIssued(true);
+				associatedROBEntry.setFUInstance((int) ((-1) * FURequest));
+				
+				//remove IW entry
+				instructionWindow.removeFromWindow(this);			
+			
+				core.getEventQueue().addEvent(
+						new BroadCastEvent(
+								GlobalClock.getCurrentTime() + (execEngine.getExecutionCore().getFULatency(
+										assignedFUType, 0) - 1) * core.getStepSize(),
+								null, 
+								execEngine.getExecuter(),
+								RequestType.BROADCAST,
+								associatedROBEntry));
+				
+				core.getEventQueue().addEvent(
+						new ExecCompleteEvent(
+								null,
+								GlobalClock.getCurrentTime() + execEngine.getExecutionCore().getFULatency(
+										assignedFUType, 0) * core.getStepSize(),
+								null, 
+								execEngine.getExecuter(),
+								RequestType.EXEC_COMPLETE,
+								associatedROBEntry));
+			}
+			else if(opType == OperationType.read_prefetch)
+			{
+				Cache cacheToPrefetchTo = execEngine.getCoreMemorySystem().getL1Cache();
+				for(int i = 2; i <= associatedROBEntry.getInstruction().getSourceOperand2().getValue(); i++)
+				{
+					cacheToPrefetchTo = cacheToPrefetchTo.nextLevel;
+				}
+				
+				long addr = associatedROBEntry.getInstruction().getSourceOperand1MemValue();
+				
+				if(cacheToPrefetchTo.isBusy(addr))
+					return false;
+				
+				AddressCarryingEvent addressEvent = new AddressCarryingEvent(execEngine.getCore().getEventQueue(),
+						0, execEngine.getCoreMemorySystem(), cacheToPrefetchTo, RequestType.Cache_Read, addr);
+				
+				cacheToPrefetchTo.getPort().put(addressEvent);
+				
+				associatedROBEntry.setIssued(true);
+				associatedROBEntry.setExecuted(true);
+				associatedROBEntry.setWriteBackDone1(true);
+				associatedROBEntry.setWriteBackDone2(true);
+				
+				associatedROBEntry.setFUInstance((int) ((-1) * FURequest));
+				
+				//remove IW entry
+				instructionWindow.removeFromWindow(this);
+				
+				((OutOrderCoreMemorySystem)execEngine.getCoreMemorySystem()).getLsqueue().NoOfSoftwareReadPrefetch++;
+				
+				return true;
+			}
+			else if(opType == OperationType.write_prefetch)
+			{
+				Cache cacheToPrefetchTo = execEngine.getCoreMemorySystem().getL1Cache();
+				
+				long addr = associatedROBEntry.getInstruction().getSourceOperand1MemValue();
+				
+				if(cacheToPrefetchTo.isBusy(addr))
+					return false;
+				
+				AddressCarryingEvent addressEvent = new AddressCarryingEvent(execEngine.getCore().getEventQueue(),
+						0, execEngine.getCoreMemorySystem(), cacheToPrefetchTo, RequestType.Cache_Write, addr);
+				/*
+				 * setting as cache write is an approximation
+				 * this would dirty the cache line, and that should actually not happen
+				 */
+				
+				cacheToPrefetchTo.getPort().put(addressEvent);
+				
+				associatedROBEntry.setIssued(true);
+				associatedROBEntry.setExecuted(true);
+				associatedROBEntry.setWriteBackDone1(true);
+				associatedROBEntry.setWriteBackDone2(true);
+				
+				associatedROBEntry.setFUInstance((int) ((-1) * FURequest));
+				
+				//remove IW entry
+				instructionWindow.removeFromWindow(this);
+				
+				((OutOrderCoreMemorySystem)execEngine.getCoreMemorySystem()).getLsqueue().NoOfSoftwareWritePrefetch++;
+				
+				return true;
+			}
+/*		
+		int functionality = 6;
+		FunctionalUnitType assignedFUType = FunctionalUnitType.no_of_types;
+
+		for(int i = 0; i < FUType.length; i++)
+		{
+			if(FUType[i].compareTo(FunctionalUnitType.FMA) != 0)
+			{
+				functionality = 0;		
+			}
+			else
+			{
+				switch(opType)
+				{
+					case floatALU:	{
+										functionality = 0;
+										break;
+									}
+					case floatMul:	{
+										functionality = 1;
+										break;
+									}
+					case floatVectorALU:	{
+										functionality = 2;
+										break;
+									}
+					case floatVectorMul:	{
+										functionality = 3;
+										break;
+									}
+					case FMA:	{
+										functionality = 4;
+										break;
+									}
+					case vectorFMA:	{
+										functionality = 5;
+										break;
+									}
+					default : 		{
+										misc.Error.showErrorAndExit("requesting unsupported operation " + opType + " from an FMA");
+									}
+				}
+			}
+			
+			FURequest = execEngine.getExecutionCore().requestFU(FUType[i], functionality);
+			if(FURequest <= 0)
+			{
+				assignedFUType = FUType[i];
+				break;
+			}
+		}
 		
 		if(FURequest <= 0)
 		{
@@ -135,7 +295,7 @@ public class IWEntry {
 				core.getEventQueue().addEvent(
 						new BroadCastEvent(
 								GlobalClock.getCurrentTime() + (execEngine.getExecutionCore().getFULatency(
-										OpTypeToFUTypeMapping.getFUType(opType)) - 1) * core.getStepSize(),
+										assignedFUType, functionality) - 1) * core.getStepSize(),
 								null, 
 								execEngine.getExecuter(),
 								RequestType.BROADCAST,
@@ -145,13 +305,13 @@ public class IWEntry {
 						new ExecCompleteEvent(
 								null,
 								GlobalClock.getCurrentTime() + execEngine.getExecutionCore().getFULatency(
-										OpTypeToFUTypeMapping.getFUType(opType)) * core.getStepSize(),
+										assignedFUType, functionality) * core.getStepSize(),
 								null, 
 								execEngine.getExecuter(),
 								RequestType.EXEC_COMPLETE,
 								associatedROBEntry));
 			}
-
+*/
 			if(SimulationConfig.debugMode)
 			{
 				System.out.println("issue : " + GlobalClock.getCurrentTime()/core.getStepSize() + " : "  + associatedROBEntry.getInstruction());

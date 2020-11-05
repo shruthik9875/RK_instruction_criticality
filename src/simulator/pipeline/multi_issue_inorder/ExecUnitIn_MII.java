@@ -63,13 +63,16 @@ public class ExecUnitIn_MII extends SimulationElement{
 			ins = idExLatch.peek(0);
 			if(ins!=null)
 			{
-				FunctionalUnitType FUType = OpTypeToFUTypeMapping.getFUType(ins.getOperationType());
+				FunctionalUnitType FUType = containingExecutionEngine.getDecodeUnitIn().assignedFUType.get(ins.getSerialNo());
 				long lat = 1;
 				
-				if(FUType != FunctionalUnitType.memory
+				if(FUType != FunctionalUnitType.load
+						&& FUType != FunctionalUnitType.loadAGU
+						&& FUType != FunctionalUnitType.store
+						&& FUType != FunctionalUnitType.storeAGU
 						&& FUType != FunctionalUnitType.inValid)
 				{
-					lat = containingExecutionEngine.getExecutionCore().getFULatency(FUType);
+					lat = containingExecutionEngine.getExecutionCore().getFULatency(FUType, 0);
 				}
 				/*
 				 * memory address computation for loads/stores happens in this cycle
@@ -86,8 +89,9 @@ public class ExecUnitIn_MII extends SimulationElement{
 				exMemLatch.add(ins, idExLatch.getInstructionCompletesAt(ins) + lat);
 				idExLatch.poll();
 				
-				if(ins.getDestinationOperand() != null
-						|| ins.getOperationType() == OperationType.xchg)
+				containingExecutionEngine.getDecodeUnitIn().assignedFUType.remove(ins.getSerialNo());
+				
+				if(ins.getDestinationOperand() != null)
 				{
 					incrementResultsBroadcastBusAccesses(1);
 				}

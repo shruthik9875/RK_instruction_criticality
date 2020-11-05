@@ -65,6 +65,12 @@ public class DecodeLogic extends SimulationElement {
 					break;
 				}
 				
+				if(constrainedBySerialization(headInstruction) == true)
+				{
+					containingExecutionEngine.setToStall6(true);
+					break;
+				}
+				
 				if(headInstruction.getOperationType() == OperationType.load ||
 						headInstruction.getOperationType() == OperationType.store)
 				{
@@ -95,9 +101,31 @@ public class DecodeLogic extends SimulationElement {
 			
 			containingExecutionEngine.setToStall3(false);
 			containingExecutionEngine.setToStall4(false);
+			containingExecutionEngine.setToStall6(false);
 		}
 	}
 	
+	private boolean constrainedBySerialization(Instruction headInstruction) {
+		
+		if(containingExecutionEngine.getReorderBuffer().getNumCPUIDsInBuffer() > 0)
+			return true;
+		
+		if(containingExecutionEngine.getReorderBuffer().getNumMFencesInBuffer() > 0
+				&& (headInstruction.getOperationType() == OperationType.load
+					|| headInstruction.getOperationType() == OperationType.store))
+			return true;
+		
+		if(containingExecutionEngine.getReorderBuffer().getNumSFencesInBuffer() > 0
+				&& (headInstruction.getOperationType() == OperationType.store))
+			return true;
+		
+		if(containingExecutionEngine.getReorderBuffer().getNumLFencesInBuffer() > 0
+				&& (headInstruction.getOperationType() == OperationType.load))
+			return true;
+		
+		return false;
+	}
+
 	ReorderBufferEntry makeROBEntries(Instruction newInstruction)
 	{
 		if(newInstruction != null)
@@ -120,6 +148,26 @@ public class DecodeLogic extends SimulationElement {
 				containingExecutionEngine.getCoreMemorySystem().allocateLSQEntry(isLoad, 
 						newROBEntry.getInstruction().getSourceOperand1MemValue(),
 						newROBEntry);
+			}
+			
+			if(newInstruction.getOperationType() == OperationType.cpuid)
+			{
+				containingExecutionEngine.getReorderBuffer().incrementNumCPUIDsInBuffer();
+			}
+			
+			if(newInstruction.getOperationType() == OperationType.mfence)
+			{
+				containingExecutionEngine.getReorderBuffer().incrementNumMFencesInBuffer();
+			}
+			
+			if(newInstruction.getOperationType() == OperationType.sfence)
+			{
+				containingExecutionEngine.getReorderBuffer().incrementNumSFencesInBuffer();
+			}
+			
+			if(newInstruction.getOperationType() == OperationType.lfence)
+			{
+				containingExecutionEngine.getReorderBuffer().incrementNumLFencesInBuffer();
 			}
 			
 			return newROBEntry;

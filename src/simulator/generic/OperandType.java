@@ -24,7 +24,7 @@ package generic;
 public enum OperandType 
 {
 	integerRegister,
-	floatRegister,
+	vectorRegister,
 	immediate,
 	inValid,
 	memory

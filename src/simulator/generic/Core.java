@@ -207,16 +207,16 @@ public class Core extends SimulationElement{
 		return coreConfig.DecodeWidth;
 	}
 
-	public int getFloatingPointRegisterFileSize() {
-		return coreConfig.FloatRegFileSize;
+	public int getVectorRegisterFileSize() {
+		return coreConfig.VectorRegFileSize;
 	}
 
 	public int getIntegerRegisterFileSize() {
 		return coreConfig.IntRegFileSize;
 	}
 
-	public int getNFloatingPointArchitecturalRegisters() {
-		return coreConfig.FloatArchRegNum;
+	public int getNVectorArchitecturalRegisters() {
+		return coreConfig.VectorArchRegNum;
 	}
 
 	public int getNIntegerArchitecturalRegisters() {
@@ -327,8 +327,8 @@ public class Core extends SimulationElement{
 		return coreConfig.intFreeListPower;
 	}
 
-	public EnergyConfig getFpFreeListPower() {
-		return coreConfig.floatFreeListPower;
+	public EnergyConfig getVectorFreeListPower() {
+		return coreConfig.vectorFreeListPower;
 	}
 
 	public EnergyConfig getLsqPower() {
@@ -339,8 +339,8 @@ public class Core extends SimulationElement{
 		return coreConfig.intRegFilePower;
 	}
 
-	public EnergyConfig getFpRegFilePower() {
-		return coreConfig.floatRegFilePower;
+	public EnergyConfig getVectorRegFilePower() {
+		return coreConfig.vectorRegFilePower;
 	}
 
 	public EnergyConfig getIwPower() {
@@ -349,18 +349,6 @@ public class Core extends SimulationElement{
 
 	public EnergyConfig getRobPower() {
 		return coreConfig.robPower;
-	}
-
-	public EnergyConfig getIntALUPower() {
-		return coreConfig.intALUPower;
-	}
-
-	public EnergyConfig getFloatALUPower() {
-		return coreConfig.floatALUPower;
-	}
-
-	public EnergyConfig getComplexALUPower() {
-		return coreConfig.complexALUPower;
 	}
 
 	public EnergyConfig getResultsBroadcastBusPower() {
@@ -373,6 +361,10 @@ public class Core extends SimulationElement{
 
 	public EnergyConfig getdTLBPower() {
 		return coreConfig.dTLBPower;
+	}
+	
+	public CoreConfig getCoreConfig() {
+		return coreConfig;
 	}
 
 	public void setComInterface(CommunicationInterface comInterface) {

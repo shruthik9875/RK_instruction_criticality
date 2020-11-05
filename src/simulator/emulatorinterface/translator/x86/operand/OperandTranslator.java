@@ -157,8 +157,7 @@ public class OperandTranslator
 		{
 			misc.Error.showErrorAndExit("\n\tIllegal arguments to a memory address : " 
 					+ operandStr + " !!");
-		}
-		
+		}		
 		
 		Operand base, offset, index,scale;
 		String indexStr = null, scaleStr = null;
@@ -352,5 +351,41 @@ public class OperandTranslator
 		}
 		
 		return tempMemoryRegister;
+	}
+	
+	public static Operand processSourceMemoryOperand(Operand sourceOperand,
+			InstructionList instructionArrayList,
+			TempRegisterNum tempRegisterNum,
+			boolean loadingInteger)
+	{
+		Operand operandAddressOperand = OperandTranslator.getLocationToStoreValue(sourceOperand, tempRegisterNum);
+		instructionArrayList.appendInstruction(Instruction.getLoadAGUInstruction(sourceOperand.getMemoryLocationFirstOperand(), sourceOperand.getMemoryLocationSecondOperand(), operandAddressOperand));
+		Operand operandValueOperand;
+		if(loadingInteger)
+			operandValueOperand = Registers.getTempIntReg(tempRegisterNum);
+		else
+			operandValueOperand = Registers.getTempFloatReg(tempRegisterNum);
+		instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operandAddressOperand, operandValueOperand));
+		return operandValueOperand;
+	}
+	
+	public static void processSourceMemoryOperand(Operand sourceOperand,
+			Operand destinationOperand,
+			InstructionList instructionArrayList,
+			TempRegisterNum tempRegisterNum)
+	{
+		Operand operandAddressOperand = OperandTranslator.getLocationToStoreValue(sourceOperand, tempRegisterNum);
+		instructionArrayList.appendInstruction(Instruction.getLoadAGUInstruction(sourceOperand.getMemoryLocationFirstOperand(), sourceOperand.getMemoryLocationSecondOperand(), operandAddressOperand));
+		instructionArrayList.appendInstruction(Instruction.getLoadInstruction(operandAddressOperand, destinationOperand));
+	}
+	
+	public static void processDestinationMemoryOperand(Operand sourceOperand,
+			Operand destinationOperand,
+			InstructionList instructionArrayList,
+			TempRegisterNum tempRegisterNum)
+	{
+		Operand operandAddressOperand = OperandTranslator.getLocationToStoreValue(destinationOperand, tempRegisterNum);
+		instructionArrayList.appendInstruction(Instruction.getStoreAGUInstruction(destinationOperand.getMemoryLocationFirstOperand(), destinationOperand.getMemoryLocationSecondOperand(), operandAddressOperand));
+		instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operandAddressOperand, sourceOperand));
 	}
 }

@@ -106,16 +106,14 @@ public class RenameLogic extends SimulationElement {
 	 */
 	private void processOperand1(ReorderBufferEntry reorderBufferEntry)
 	{
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			//handled in processDestOperand()
-			return;
-		}
-		
 		Operand tempOpnd = reorderBufferEntry.getInstruction().getSourceOperand1();
 		if(tempOpnd == null ||
 				reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid ||
-				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop)
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence)
 		{
 			reorderBufferEntry.setOperand1PhyReg1(-1);
 			reorderBufferEntry.setOperand1PhyReg2(-1);
@@ -130,10 +128,10 @@ public class RenameLogic extends SimulationElement {
 			reorderBufferEntry.setOperand1PhyReg1(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 			reorderBufferEntry.setOperand1PhyReg2(-1);
 		}
-		else if(tempOpndType == OperandType.floatRegister)
+		else if(tempOpndType == OperandType.vectorRegister)
 		{
 			archReg = (int) tempOpnd.getValue();
-			reorderBufferEntry.setOperand1PhyReg1(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+			reorderBufferEntry.setOperand1PhyReg1(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 			reorderBufferEntry.setOperand1PhyReg2(-1);
 		}
 		else if(tempOpndType == OperandType.memory)
@@ -155,9 +153,9 @@ public class RenameLogic extends SimulationElement {
 				{
 					reorderBufferEntry.setOperand1PhyReg1(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 				}
-				else if(tempOpndType == OperandType.floatRegister)
+				else if(tempOpndType == OperandType.vectorRegister)
 				{
-					reorderBufferEntry.setOperand1PhyReg1(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+					reorderBufferEntry.setOperand1PhyReg1(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 				}
 				else
 				{
@@ -179,9 +177,9 @@ public class RenameLogic extends SimulationElement {
 				{
 					reorderBufferEntry.setOperand1PhyReg2(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 				}
-				else if(tempOpndType == OperandType.floatRegister)
+				else if(tempOpndType == OperandType.vectorRegister)
 				{
-					reorderBufferEntry.setOperand1PhyReg2(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+					reorderBufferEntry.setOperand1PhyReg2(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 				}
 				else
 				{
@@ -201,17 +199,15 @@ public class RenameLogic extends SimulationElement {
 	 */
 	private void processOperand2(ReorderBufferEntry reorderBufferEntry)
 	{
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			//handled in processDestOperand()
-			return;
-		}
-		
 		Operand tempOpnd = reorderBufferEntry.getInstruction().getSourceOperand2();
 		
 		if(tempOpnd == null ||
 				reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid ||
-				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop)
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence)
 		{
 			reorderBufferEntry.setOperand2PhyReg1(-1);
 			reorderBufferEntry.setOperand2PhyReg2(-1);
@@ -226,10 +222,10 @@ public class RenameLogic extends SimulationElement {
 			reorderBufferEntry.setOperand2PhyReg1(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 			reorderBufferEntry.setOperand2PhyReg2(-1);
 		}
-		else if(tempOpndType == OperandType.floatRegister)
+		else if(tempOpndType == OperandType.vectorRegister)
 		{
 			archReg = (int) tempOpnd.getValue();
-			reorderBufferEntry.setOperand2PhyReg1(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+			reorderBufferEntry.setOperand2PhyReg1(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 			reorderBufferEntry.setOperand2PhyReg2(-1);
 		}
 		else if(tempOpndType == OperandType.memory)
@@ -251,9 +247,9 @@ public class RenameLogic extends SimulationElement {
 				{
 					reorderBufferEntry.setOperand2PhyReg1(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 				}
-				else if(tempOpndType == OperandType.floatRegister)
+				else if(tempOpndType == OperandType.vectorRegister)
 				{
-					reorderBufferEntry.setOperand2PhyReg1(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+					reorderBufferEntry.setOperand2PhyReg1(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 				}
 				else
 				{
@@ -275,9 +271,9 @@ public class RenameLogic extends SimulationElement {
 				{
 					reorderBufferEntry.setOperand2PhyReg2(execEngine.getIntegerRenameTable().getPhysicalRegister(threadID, archReg));
 				}
-				else if(tempOpndType == OperandType.floatRegister)
+				else if(tempOpndType == OperandType.vectorRegister)
 				{
-					reorderBufferEntry.setOperand2PhyReg2(execEngine.getFloatingPointRenameTable().getPhysicalRegister(threadID, archReg));
+					reorderBufferEntry.setOperand2PhyReg2(execEngine.getVectorRenameTable().getPhysicalRegister(threadID, archReg));
 				}
 				else
 				{
@@ -299,7 +295,11 @@ public class RenameLogic extends SimulationElement {
 	private boolean canDestOperandBeProcessed(ReorderBufferEntry reorderBufferEntry)
 	{
 		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid ||
-				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop)
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence)
 		{
 			return true;
 		}
@@ -307,43 +307,22 @@ public class RenameLogic extends SimulationElement {
 		int numIntRegsRequired = 0;
 		int numFloatRegsRequired = 0;
 		
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
+		
+		Operand tempOpnd = reorderBufferEntry.getInstruction().getDestinationOperand();
+		if(tempOpnd != null)
 		{
-			if(reorderBufferEntry.getInstruction().getSourceOperand1().getOperandType() == OperandType.integerRegister)
+			if(tempOpnd.getOperandType() == OperandType.integerRegister)
 			{
 				numIntRegsRequired++;
 			}
-			else if(reorderBufferEntry.getInstruction().getSourceOperand1().getOperandType() == OperandType.floatRegister)
+			else if(tempOpnd.getOperandType() == OperandType.vectorRegister)
 			{
 				numFloatRegsRequired++;
-			}
-			if(reorderBufferEntry.getInstruction().getSourceOperand2().getOperandType() == OperandType.integerRegister)
-			{
-				numIntRegsRequired++;
-			}
-			else if(reorderBufferEntry.getInstruction().getSourceOperand2().getOperandType() == OperandType.floatRegister)
-			{
-				numFloatRegsRequired++;
-			}
-		}
-		else
-		{
-			Operand tempOpnd = reorderBufferEntry.getInstruction().getDestinationOperand();
-			if(tempOpnd != null)
-			{
-				if(tempOpnd.getOperandType() == OperandType.integerRegister)
-				{
-					numIntRegsRequired++;
-				}
-				else if(tempOpnd.getOperandType() == OperandType.floatRegister)
-				{
-					numFloatRegsRequired++;
-				}
 			}
 		}
 			
 		if(numIntRegsRequired <= execEngine.getIntegerRenameTable().getAvailableListSize()
-				&& numFloatRegsRequired <= execEngine.getFloatingPointRenameTable().getAvailableListSize())
+				&& numFloatRegsRequired <= execEngine.getVectorRenameTable().getAvailableListSize())
 		{
 			return true;
 		}
@@ -361,46 +340,21 @@ public class RenameLogic extends SimulationElement {
 		Operand tempOpnd;
 		OperandType tempOpndType;
 		
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			tempOpnd = reorderBufferEntry.getInstruction().getSourceOperand1();
-			tempOpndType = tempOpnd.getOperandType();
-			
-			boolean op1handled = handleIntFloat(reorderBufferEntry, 2);
-			
-			if(op1handled == true)
-			{
-				tempOpnd = reorderBufferEntry.getInstruction().getSourceOperand2();
-				tempOpndType = tempOpnd.getOperandType();
-				
-				if(tempOpndType == reorderBufferEntry.getInstruction().getSourceOperand1().getOperandType() &&
-						tempOpnd.getValue() == reorderBufferEntry.getInstruction().getSourceOperand1().getValue())
-				{
-					//of the form xchg rx, rx
-					reorderBufferEntry.setOperand2PhyReg1(reorderBufferEntry.getOperand1PhyReg1());
-					return true;
-				}
-				
-				return handleIntFloat(reorderBufferEntry, 3);
-			}
-			else
-			{
-				return false;
-			}
-		}
-		
-		
 		tempOpnd = reorderBufferEntry.getInstruction().getDestinationOperand();
 		if(tempOpnd == null ||
 				reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid ||
-				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop)
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence ||
+				reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence)
 		{
 			return true;
 		}
 
 		tempOpndType = tempOpnd.getOperandType();
 		if(tempOpndType != OperandType.integerRegister &&
-				tempOpndType != OperandType.floatRegister)
+				tempOpndType != OperandType.vectorRegister)
 		{
 			return true;
 		}		
@@ -444,7 +398,7 @@ public class RenameLogic extends SimulationElement {
 		}
 		else
 		{
-			tempRN = execEngine.getFloatingPointRenameTable();
+			tempRN = execEngine.getVectorRenameTable();
 		}
 		
 		int r = tempRN.allocatePhysicalRegister(threadID, registerNumber);
@@ -486,18 +440,15 @@ public class RenameLogic extends SimulationElement {
 	
 	void checkOperand1Availability()
 	{
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			//handled in processDestOperand()
-			reorderBufferEntry.setOperand1Available(true);
-			return;
-		}
-		
 		Operand tempOpnd = instruction.getSourceOperand1();
 		
 		if(tempOpnd == null
 				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid
 				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence
 				|| tempOpnd.getOperandType() == OperandType.immediate)
 		{
 			reorderBufferEntry.setOperand1Available(true);
@@ -510,7 +461,7 @@ public class RenameLogic extends SimulationElement {
 		
 		OperandType tempOpndType = tempOpnd.getOperandType();
 		if(tempOpndType == OperandType.integerRegister ||
-				tempOpndType == OperandType.floatRegister)
+				tempOpndType == OperandType.vectorRegister)
 		{		
 			if(opndAvailable[0] == true)
 			{
@@ -527,18 +478,15 @@ public class RenameLogic extends SimulationElement {
 	
 	void checkOperand2Availability()
 	{
-		if(reorderBufferEntry.getInstruction().getOperationType() == OperationType.xchg)
-		{
-			//handled in processDestOperand()
-			reorderBufferEntry.setOperand2Available(true);
-			return;
-		}
-		
 		Operand tempOpnd = reorderBufferEntry.getInstruction().getSourceOperand2();
 		
 		if(tempOpnd == null
 				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.inValid
 				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.nop
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.cpuid
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.mfence
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.sfence
+				|| reorderBufferEntry.getInstruction().getOperationType() == OperationType.lfence
 				|| tempOpnd.getOperandType() == OperandType.immediate)
 		{
 			reorderBufferEntry.setOperand2Available(true);
@@ -551,7 +499,7 @@ public class RenameLogic extends SimulationElement {
 		
 		OperandType tempOpndType = tempOpnd.getOperandType();
 		if(tempOpndType == OperandType.integerRegister ||
-				tempOpndType == OperandType.floatRegister)
+				tempOpndType == OperandType.vectorRegister)
 		{
 			if(opndAvailable[0] == true)
 			{
@@ -574,7 +522,7 @@ public class RenameLogic extends SimulationElement {
 	public EnergyConfig calculateAndPrintEnergy(FileWriter outputFileWriter, String componentName) throws IOException
 	{
 		EnergyConfig intRenamePower = execEngine.getIntegerRenameTable().calculateAndPrintEnergy(outputFileWriter, (componentName + ".Int"));
-		EnergyConfig floatRenamePower = execEngine.getFloatingPointRenameTable().calculateAndPrintEnergy(outputFileWriter, (componentName + ".Float"));
+		EnergyConfig floatRenamePower = execEngine.getVectorRenameTable().calculateAndPrintEnergy(outputFileWriter, (componentName + ".Float"));
 		
 		EnergyConfig totalPower = new EnergyConfig(0, 0);
 		totalPower.add(totalPower,  intRenamePower);

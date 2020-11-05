@@ -82,7 +82,7 @@ public class MultiIssueInorderExecutionEngine extends ExecutionEngine{
 		l2accesses=0;
 		
 		valueReadyInteger = new long[core.getNIntegerArchitecturalRegisters()];
-		valueReadyFloat = new long[core.getNFloatingPointArchitecturalRegisters()];
+		valueReadyFloat = new long[core.getNVectorArchitecturalRegisters()];
 	}
 
 	public int getNumPipelines() {
@@ -129,7 +129,7 @@ public class MultiIssueInorderExecutionEngine extends ExecutionEngine{
 		
 		if (execComplete == true)
 		{
-			core.setCoreCyclesTaken(GlobalClock.getCurrentTime()/core.getStepSize());
+			core.setCoreCyclesTaken(GlobalClock.getCurrentTime());
 		}
 	}
 	public boolean getExecutionComplete(){

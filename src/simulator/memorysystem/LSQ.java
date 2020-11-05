@@ -46,6 +46,8 @@ public class LSQ extends SimulationElement
 	public long noOfMemRequests = 0;
 	public long NoOfLd = 0;
 	public long NoOfSt = 0;
+	public long NoOfSoftwareReadPrefetch = 0;
+	public long NoOfSoftwareWritePrefetch = 0;
 	public long NoOfForwards = 0; // Total number of forwards made by the LSQ
 
 	long numAccesses;

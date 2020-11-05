@@ -148,17 +148,7 @@ public class WakeUpLogic {
 			
 			if(ROBEntry.getPhysicalDestinationRegister() == physicalRegister &&
 					ROBEntry.getInstruction().getDestinationOperand() != null &&
-					ROBEntry.getInstruction().getDestinationOperand().getOperandType() == opndType
-					||
-					ROBEntry.getInstruction().getOperationType() == OperationType.xchg &&
-					ROBEntry.getInstruction().getSourceOperand1() != null &&
-					ROBEntry.getInstruction().getSourceOperand1().getOperandType() == opndType &&
-					ROBEntry.getOperand1PhyReg1() == physicalRegister
-					||
-					ROBEntry.getInstruction().getOperationType() == OperationType.xchg &&
-					ROBEntry.getInstruction().getSourceOperand2() != null &&
-					ROBEntry.getInstruction().getSourceOperand2().getOperandType() == opndType &&
-					ROBEntry.getOperand2PhyReg1() == physicalRegister)
+					ROBEntry.getInstruction().getDestinationOperand().getOperandType() == opndType)
 			{
 				//this particular instruction also writes to the same register as the one that initiated
 				//the wake-up. all subsequent consumers of this register should not be woken up.
@@ -183,9 +173,9 @@ public class WakeUpLogic {
 		{
 			execEngine.getIntegerRenameTable().setValueValid(true, physicalRegister);
 		}
-		else if(opndType == OperandType.floatRegister)
+		else if(opndType == OperandType.vectorRegister)
 		{
-			execEngine.getFloatingPointRenameTable().setValueValid(true, physicalRegister);
+			execEngine.getVectorRenameTable().setValueValid(true, physicalRegister);
 		}
 	}
 

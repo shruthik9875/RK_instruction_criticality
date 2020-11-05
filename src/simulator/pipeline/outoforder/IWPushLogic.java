@@ -45,7 +45,11 @@ public class IWPushLogic extends SimulationElement {
 			if(headROBEntry != null)
 			{
 				if(headROBEntry.getInstruction().getOperationType() == OperationType.inValid ||
-						headROBEntry.getInstruction().getOperationType() == OperationType.nop)
+						headROBEntry.getInstruction().getOperationType() == OperationType.nop ||
+						headROBEntry.getInstruction().getOperationType() == OperationType.cpuid ||
+						headROBEntry.getInstruction().getOperationType() == OperationType.mfence ||
+						headROBEntry.getInstruction().getOperationType() == OperationType.sfence ||
+						headROBEntry.getInstruction().getOperationType() == OperationType.lfence)
 				{
 					//need not be added to instruction window
 					headROBEntry.setIssued(true);

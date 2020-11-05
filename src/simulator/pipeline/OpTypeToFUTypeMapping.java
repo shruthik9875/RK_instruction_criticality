@@ -7,48 +7,108 @@ import generic.OperationType;
  */
 public class OpTypeToFUTypeMapping {
 	
-	public static FunctionalUnitType getFUType(OperationType opType)
+	public static FunctionalUnitType[] intALUFUs = {FunctionalUnitType.integerALU};
+	public static FunctionalUnitType[] intMulFUs = {FunctionalUnitType.integerMul};
+	public static FunctionalUnitType[] intDivFUs = {FunctionalUnitType.integerDiv};
+	public static FunctionalUnitType[] floatALUFUs = {FunctionalUnitType.floatALU, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] floatMulFUs = {FunctionalUnitType.floatMul, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] floatDivFUs = {FunctionalUnitType.floatDiv};
+	public static FunctionalUnitType[] intVectorALUFUs = {FunctionalUnitType.integerVectorALU};
+	public static FunctionalUnitType[] intVectorMulFUs = {FunctionalUnitType.integerVectorMul};
+	public static FunctionalUnitType[] floatVectorALUFUs = {FunctionalUnitType.floatVectorALU, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] floatVectorMulFUs = {FunctionalUnitType.floatVectorMul, FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] FMAFUs = {FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] VectorFMAFUs = {FunctionalUnitType.FMA};
+	public static FunctionalUnitType[] loadFUs = {FunctionalUnitType.load};
+	public static FunctionalUnitType[] loadAGUFUs = {FunctionalUnitType.loadAGU};
+	public static FunctionalUnitType[] storeFUs = {FunctionalUnitType.store};
+	public static FunctionalUnitType[] storeAGUFUs = {FunctionalUnitType.storeAGU};
+	public static FunctionalUnitType[] branchFUs = {FunctionalUnitType.branch};
+	public static FunctionalUnitType[] AESFUs = {FunctionalUnitType.AES};
+	public static FunctionalUnitType[] vectorStringFUs = {FunctionalUnitType.vectorString};
+	public static FunctionalUnitType[] bitScanFUs = {FunctionalUnitType.bitScan};
+	public static FunctionalUnitType[] vectorShuffleFUs = {FunctionalUnitType.vectorShuffle};
+	public static FunctionalUnitType[] LEAFUs = {FunctionalUnitType.LEA};
+	public static FunctionalUnitType[] invalidFUs = {FunctionalUnitType.inValid};
+	
+	
+	public static FunctionalUnitType[] getFUType(OperationType opType)
 	{
 		switch(opType)
 		{
 			case integerALU	:	{
-									return FunctionalUnitType.integerALU;
+									return intALUFUs;
 								}
 			case integerMul	:	{
-									return FunctionalUnitType.integerMul;
+									return intMulFUs;
 								}
 			case integerDiv	:	{
-									return FunctionalUnitType.integerDiv;
+									return intDivFUs;
 								}
 			case floatALU	:	{
-									return FunctionalUnitType.floatALU;
+									return floatALUFUs;
 								}
 			case floatMul	:	{
-									return FunctionalUnitType.floatMul;
+									return floatMulFUs;
 								}
 			case floatDiv	:	{
-									return FunctionalUnitType.floatDiv;
+									return floatDivFUs;
 								}
+			case integerVectorALU	:	{
+									return intVectorALUFUs;
+								}
+			case integerVectorMul	:	{
+									return intVectorMulFUs;
+								}
+			case floatVectorALU	:	{
+									return floatVectorALUFUs;
+								}
+			case floatVectorMul	:	{
+									return floatVectorMulFUs;
+								}
+			case FMA :			{
+									return FMAFUs;
+								}
+			case vectorFMA :	{
+									return VectorFMAFUs;
+								}
+			case read_prefetch:
 			case load		:	{
-									return FunctionalUnitType.memory;
+									return loadFUs;
 								}
+			case loadAGU		:	{
+									return loadAGUFUs;
+								}
+			case write_prefetch:
 			case store		:	{
-									return FunctionalUnitType.memory;
+									return storeFUs;
+								}
+			case storeAGU	:	{
+									return storeAGUFUs;
 								}
 			case jump		:	{
-									return FunctionalUnitType.jump;
+									return branchFUs;
 								}
 			case branch		:	{
-									return FunctionalUnitType.jump;
+									return branchFUs;
 								}
-			case mov		:	{
-									return FunctionalUnitType.integerALU;
+			case AES		:	{
+									return AESFUs;
 								}
-			case xchg		:	{
-									return FunctionalUnitType.integerALU;
+			case vectorString		:	{
+									return vectorStringFUs;
+								}
+			case bitScan		:	{
+									return bitScanFUs;
+								}
+			case vectorShuffle		:	{
+									return vectorShuffleFUs;
+								}
+			case LEA		:	{
+									return LEAFUs;
 								}
 			default			:	{
-									return FunctionalUnitType.inValid;
+									return invalidFUs;
 								}
 		}
 	}

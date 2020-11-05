@@ -506,7 +506,7 @@ public class XMLParser
 				
 				Element freelistElmnt = (Element)(renameElmnt.getElementsByTagName("FreeList")).item(0);
 				core.intFreeListPower = getEnergyConfig((Element)freelistElmnt.getElementsByTagName("Integer").item(0));
-				core.floatFreeListPower = getEnergyConfig((Element)freelistElmnt.getElementsByTagName("Float").item(0));			
+				core.vectorFreeListPower = getEnergyConfig((Element)freelistElmnt.getElementsByTagName("Float").item(0));			
 				
 				Element registerFileElmnt = (Element)(coreElmnt.getElementsByTagName("RegisterFile")).item(0);
 				
@@ -515,10 +515,10 @@ public class XMLParser
 				core.IntArchRegNum = Integer.parseInt(getImmediateString("IntArchRegNum", integerRegisterFileElmnt));
 				core.intRegFilePower = getEnergyConfig(integerRegisterFileElmnt);
 				
-				Element floatRegisterFileElmnt = (Element)(registerFileElmnt.getElementsByTagName("Float")).item(0);
-				core.FloatRegFileSize = Integer.parseInt(getImmediateString("FloatRegFileSize", floatRegisterFileElmnt));
-				core.FloatArchRegNum = Integer.parseInt(getImmediateString("FloatArchRegNum", floatRegisterFileElmnt));
-				core.floatRegFilePower = getEnergyConfig(floatRegisterFileElmnt);
+				Element vectorRegisterFileElmnt = (Element)(registerFileElmnt.getElementsByTagName("Vector")).item(0);
+				core.VectorRegFileSize = Integer.parseInt(getImmediateString("VectorRegFileSize", vectorRegisterFileElmnt));
+				core.VectorArchRegNum = Integer.parseInt(getImmediateString("VectorArchRegNum", vectorRegisterFileElmnt));
+				core.vectorRegFilePower = getEnergyConfig(vectorRegisterFileElmnt);
 				
 				core.ExecutionCoreNumPorts = Integer.parseInt(coreElmnt.getElementsByTagName("ExecutionCoreNumPorts").item(0).getFirstChild().getNodeValue());
 				
@@ -531,6 +531,7 @@ public class XMLParser
 				{
 					core.IntALUPortNumbers[j] = Integer.parseInt(intALUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.IntALUPower = getEnergyConfig(intALUElmnt);
 				
 				Element intMulElmnt = (Element)(coreElmnt.getElementsByTagName("IntMul")).item(0);
 				core.IntMulNum = Integer.parseInt(getImmediateString("Num", intMulElmnt));
@@ -541,6 +542,7 @@ public class XMLParser
 				{
 					core.IntMulPortNumbers[j] = Integer.parseInt(intMulElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.IntMulPower = getEnergyConfig(intMulElmnt);
 				
 				Element intDivElmnt = (Element)(coreElmnt.getElementsByTagName("IntDiv")).item(0);
 				core.IntDivNum = Integer.parseInt(getImmediateString("Num", intDivElmnt));
@@ -551,6 +553,7 @@ public class XMLParser
 				{
 					core.IntDivPortNumbers[j] = Integer.parseInt(intDivElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.IntDivPower = getEnergyConfig(intDivElmnt);
 				
 				Element floatALUElmnt = (Element)(coreElmnt.getElementsByTagName("FloatALU")).item(0);
 				core.FloatALUNum = Integer.parseInt(getImmediateString("Num", floatALUElmnt));
@@ -561,6 +564,7 @@ public class XMLParser
 				{
 					core.FloatALUPortNumbers[j] = Integer.parseInt(floatALUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.FloatALUPower = getEnergyConfig(floatALUElmnt);
 				
 				Element floatMulElmnt = (Element)(coreElmnt.getElementsByTagName("FloatMul")).item(0);
 				core.FloatMulNum = Integer.parseInt(getImmediateString("Num", floatMulElmnt));
@@ -571,6 +575,7 @@ public class XMLParser
 				{
 					core.FloatMulPortNumbers[j] = Integer.parseInt(floatMulElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.FloatMulPower = getEnergyConfig(floatMulElmnt);
 				
 				Element floatDivElmnt = (Element)(coreElmnt.getElementsByTagName("FloatDiv")).item(0);
 				core.FloatDivNum = Integer.parseInt(getImmediateString("Num", floatDivElmnt));
@@ -581,30 +586,172 @@ public class XMLParser
 				{
 					core.FloatDivPortNumbers[j] = Integer.parseInt(floatDivElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.FloatDivPower = getEnergyConfig(floatDivElmnt);
 				
-				Element jumpElmnt = (Element)(coreElmnt.getElementsByTagName("Jump")).item(0);
-				core.JumpNum = Integer.parseInt(getImmediateString("Num", jumpElmnt));
-				core.JumpLatency = Integer.parseInt(getImmediateString("Latency", jumpElmnt));
-				core.JumpReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", jumpElmnt));
-				core.JumpPortNumbers = new int[core.JumpNum];
-				for(int j = 0; j < core.JumpNum; j++)
+				Element intVectorALUElmnt = (Element)(coreElmnt.getElementsByTagName("IntVectorALU")).item(0);
+				core.IntVectorALUNum = Integer.parseInt(getImmediateString("Num", intVectorALUElmnt));
+				core.IntVectorALULatency = Integer.parseInt(getImmediateString("Latency", intVectorALUElmnt));
+				core.IntVectorALUReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", intVectorALUElmnt));
+				core.IntVectorALUPortNumbers = new int[core.IntVectorALUNum];
+				for(int j = 0; j < core.IntVectorALUNum; j++)
 				{
-					core.JumpPortNumbers[j] = Integer.parseInt(jumpElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+					core.IntVectorALUPortNumbers[j] = Integer.parseInt(intVectorALUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.IntVectorALUPower = getEnergyConfig(intVectorALUElmnt);
 				
-				Element memoryElmnt = (Element)(coreElmnt.getElementsByTagName("Memory")).item(0);
-				core.MemoryNum = Integer.parseInt(getImmediateString("Num", memoryElmnt));
-				core.MemoryLatency = Integer.parseInt(getImmediateString("Latency", memoryElmnt));
-				core.MemoryReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", memoryElmnt));
-				core.MemoryPortNumbers = new int[core.MemoryNum];
-				for(int j = 0; j < core.MemoryNum; j++)
+				Element intVectorMulElmnt = (Element)(coreElmnt.getElementsByTagName("IntVectorMul")).item(0);
+				core.IntVectorMulNum = Integer.parseInt(getImmediateString("Num", intVectorMulElmnt));
+				core.IntVectorMulLatency = Integer.parseInt(getImmediateString("Latency", intVectorMulElmnt));
+				core.IntVectorMulReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", intVectorMulElmnt));
+				core.IntVectorMulPortNumbers = new int[core.IntVectorMulNum];
+				for(int j = 0; j < core.IntVectorMulNum; j++)
 				{
-					core.MemoryPortNumbers[j] = Integer.parseInt(memoryElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+					core.IntVectorMulPortNumbers[j] = Integer.parseInt(intVectorMulElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
+				core.IntVectorMulPower = getEnergyConfig(intVectorMulElmnt);
 				
-				core.intALUPower = getEnergyConfig(intALUElmnt);
-				core.floatALUPower = getEnergyConfig(floatALUElmnt);
-				core.complexALUPower = getEnergyConfig(intMulElmnt);
+				Element floatVectorALUElmnt = (Element)(coreElmnt.getElementsByTagName("FloatVectorALU")).item(0);
+				core.FloatVectorALUNum = Integer.parseInt(getImmediateString("Num", floatVectorALUElmnt));
+				core.FloatVectorALULatency = Integer.parseInt(getImmediateString("Latency", floatVectorALUElmnt));
+				core.FloatVectorALUReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", floatVectorALUElmnt));
+				core.FloatVectorALUPortNumbers = new int[core.FloatVectorALUNum];
+				for(int j = 0; j < core.FloatVectorALUNum; j++)
+				{
+					core.FloatVectorALUPortNumbers[j] = Integer.parseInt(floatVectorALUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.FloatVectorALUPower = getEnergyConfig(floatVectorALUElmnt);
+				
+				Element floatVectorMulElmnt = (Element)(coreElmnt.getElementsByTagName("FloatVectorMul")).item(0);
+				core.FloatVectorMulNum = Integer.parseInt(getImmediateString("Num", floatVectorMulElmnt));
+				core.FloatVectorMulLatency = Integer.parseInt(getImmediateString("Latency", floatVectorMulElmnt));
+				core.FloatVectorMulReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", floatVectorMulElmnt));
+				core.FloatVectorMulPortNumbers = new int[core.FloatVectorMulNum];
+				for(int j = 0; j < core.FloatVectorMulNum; j++)
+				{
+					core.FloatVectorMulPortNumbers[j] = Integer.parseInt(floatVectorMulElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.FloatVectorMulPower = getEnergyConfig(floatVectorMulElmnt);
+				
+				Element FMAElmnt = (Element)(coreElmnt.getElementsByTagName("FMA")).item(0);
+				core.FMANum = Integer.parseInt(getImmediateString("Num", FMAElmnt));
+				core.FMALatency = Integer.parseInt(getImmediateString("Latency", FMAElmnt));
+				core.FMAReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", FMAElmnt));
+				core.FMAPortNumbers = new int[core.FMANum];
+				for(int j = 0; j < core.FMANum; j++)
+				{
+					core.FMAPortNumbers[j] = Integer.parseInt(FMAElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.FMAPower = getEnergyConfig(FMAElmnt);
+				
+				Element branchElmnt = (Element)(coreElmnt.getElementsByTagName("Branch")).item(0);
+				core.BranchNum = Integer.parseInt(getImmediateString("Num", branchElmnt));
+				core.BranchLatency = Integer.parseInt(getImmediateString("Latency", branchElmnt));
+				core.BranchReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", branchElmnt));
+				core.BranchPortNumbers = new int[core.BranchNum];
+				for(int j = 0; j < core.BranchNum; j++)
+				{
+					core.BranchPortNumbers[j] = Integer.parseInt(branchElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.BranchPower = getEnergyConfig(branchElmnt);
+				
+				Element loadElmnt = (Element)(coreElmnt.getElementsByTagName("Load")).item(0);
+				core.LoadNum = Integer.parseInt(getImmediateString("Num", loadElmnt));
+				core.LoadLatency = Integer.parseInt(getImmediateString("Latency", loadElmnt));
+				core.LoadReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", loadElmnt));
+				core.LoadPortNumbers = new int[core.LoadNum];
+				for(int j = 0; j < core.LoadNum; j++)
+				{
+					core.LoadPortNumbers[j] = Integer.parseInt(loadElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.LoadPower = getEnergyConfig(loadElmnt);
+				
+				Element loadAGUElmnt = (Element)(coreElmnt.getElementsByTagName("LoadAGU")).item(0);
+				core.LoadAGUNum = Integer.parseInt(getImmediateString("Num", loadAGUElmnt));
+				core.LoadAGULatency = Integer.parseInt(getImmediateString("Latency", loadAGUElmnt));
+				core.LoadAGUReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", loadAGUElmnt));
+				core.LoadAGUPortNumbers = new int[core.LoadAGUNum];
+				for(int j = 0; j < core.LoadAGUNum; j++)
+				{
+					core.LoadAGUPortNumbers[j] = Integer.parseInt(loadAGUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.LoadAGUPower = getEnergyConfig(loadAGUElmnt);
+				
+				Element storeElmnt = (Element)(coreElmnt.getElementsByTagName("Store")).item(0);
+				core.StoreNum = Integer.parseInt(getImmediateString("Num", storeElmnt));
+				core.StoreLatency = Integer.parseInt(getImmediateString("Latency", storeElmnt));
+				core.StoreReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", storeElmnt));
+				core.StorePortNumbers = new int[core.StoreNum];
+				for(int j = 0; j < core.StoreNum; j++)
+				{
+					core.StorePortNumbers[j] = Integer.parseInt(storeElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.StorePower = getEnergyConfig(storeElmnt);
+				
+				Element storeAGUElmnt = (Element)(coreElmnt.getElementsByTagName("StoreAGU")).item(0);
+				core.StoreAGUNum = Integer.parseInt(getImmediateString("Num", storeAGUElmnt));
+				core.StoreAGULatency = Integer.parseInt(getImmediateString("Latency", storeAGUElmnt));
+				core.StoreAGUReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", storeAGUElmnt));
+				core.StoreAGUPortNumbers = new int[core.StoreAGUNum];
+				for(int j = 0; j < core.StoreAGUNum; j++)
+				{
+					core.StoreAGUPortNumbers[j] = Integer.parseInt(storeAGUElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.StoreAGUPower = getEnergyConfig(storeAGUElmnt);
+				
+				Element aesElmnt = (Element)(coreElmnt.getElementsByTagName("AES")).item(0);
+				core.AESNum = Integer.parseInt(getImmediateString("Num", aesElmnt));
+				core.AESLatency = Integer.parseInt(getImmediateString("Latency", aesElmnt));
+				core.AESReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", aesElmnt));
+				core.AESPortNumbers = new int[core.AESNum];
+				for(int j = 0; j < core.AESNum; j++)
+				{
+					core.AESPortNumbers[j] = Integer.parseInt(aesElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.AESPower = getEnergyConfig(aesElmnt);
+				
+				Element vectorStringElmnt = (Element)(coreElmnt.getElementsByTagName("VectorString")).item(0);
+				core.VectorStringNum = Integer.parseInt(getImmediateString("Num", vectorStringElmnt));
+				core.VectorStringLatency = Integer.parseInt(getImmediateString("Latency", vectorStringElmnt));
+				core.VectorStringReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", vectorStringElmnt));
+				core.VectorStringPortNumbers = new int[core.VectorStringNum];
+				for(int j = 0; j < core.VectorStringNum; j++)
+				{
+					core.VectorStringPortNumbers[j] = Integer.parseInt(vectorStringElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.VectorStringPower = getEnergyConfig(vectorStringElmnt);
+				
+				Element bitScanElmnt = (Element)(coreElmnt.getElementsByTagName("BitScan")).item(0);
+				core.BitScanNum = Integer.parseInt(getImmediateString("Num", bitScanElmnt));
+				core.BitScanLatency = Integer.parseInt(getImmediateString("Latency", bitScanElmnt));
+				core.BitScanReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", bitScanElmnt));
+				core.BitScanPortNumbers = new int[core.BitScanNum];
+				for(int j = 0; j < core.BitScanNum; j++)
+				{
+					core.BitScanPortNumbers[j] = Integer.parseInt(bitScanElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.BitScanPower = getEnergyConfig(bitScanElmnt);
+				
+				Element vectorShuffleElmnt = (Element)(coreElmnt.getElementsByTagName("VectorShuffle")).item(0);
+				core.VectorShuffleNum = Integer.parseInt(getImmediateString("Num", vectorShuffleElmnt));
+				core.VectorShuffleLatency = Integer.parseInt(getImmediateString("Latency", vectorShuffleElmnt));
+				core.VectorShuffleReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", vectorShuffleElmnt));
+				core.VectorShufflePortNumbers = new int[core.VectorShuffleNum];
+				for(int j = 0; j < core.VectorShuffleNum; j++)
+				{
+					core.VectorShufflePortNumbers[j] = Integer.parseInt(vectorShuffleElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.VectorShufflePower = getEnergyConfig(vectorShuffleElmnt);
+				
+				Element leaElmnt = (Element)(coreElmnt.getElementsByTagName("LEA")).item(0);
+				core.LEANum = Integer.parseInt(getImmediateString("Num", leaElmnt));
+				core.LEALatency = Integer.parseInt(getImmediateString("Latency", leaElmnt));
+				core.LEAReciprocalOfThroughput = Integer.parseInt(getImmediateString("ReciprocalOfThroughput", leaElmnt));
+				core.LEAPortNumbers = new int[core.LEANum];
+				for(int j = 0; j < core.LEANum; j++)
+				{
+					core.LEAPortNumbers[j] = Integer.parseInt(leaElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
+				}
+				core.LEAPower = getEnergyConfig(leaElmnt);
 							
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();

@@ -245,7 +245,7 @@ TDP = 112W
 			</IntDiv>
 			
 			<FloatALU>
-				<Num>1</Num>
+				<Num>0</Num>
 				<Latency>3</Latency>
 				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
 				<PortNumber>1</PortNumber>
@@ -254,7 +254,7 @@ TDP = 112W
 			</FloatALU>
 			
 			<FloatMul>
-				<Num>1</Num>
+				<Num>0</Num>
 				<Latency>5</Latency>
 				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
 				<PortNumber>0</PortNumber>
@@ -271,7 +271,69 @@ TDP = 112W
 				<DynamicEnergy>0.6514</DynamicEnergy>			
 			</FloatDiv>
 			
-			<Jump>
+			<IntVectorALU>
+				<Num>3</Num>
+				<Latency>3</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<PortNumber>1</PortNumber>
+				<PortNumber>5</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</IntVectorALU>
+			
+			<IntVectorMul>
+				<Num>2</Num>
+				<Latency>3</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<PortNumber>1</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</IntVectorMul>
+			
+			<FloatVectorALU>
+				<Num>0</Num>
+				<Latency>3</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<PortNumber>1</PortNumber>
+				<PortNumber>5</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</FloatVectorALU>
+			
+			<FloatVectorMul>
+				<Num>0</Num>
+				<Latency>3</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<PortNumber>1</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</FloatVectorMul>
+			
+			<FMA>
+				<Num>2</Num>
+				<FPALULatency>4</FPALULatency>
+				<FPMulLatency>4</FPMulLatency>
+				<FPVectorALULatency>4</FPVectorALULatency>
+				<FPVectorMulLatency>4</FPVectorMulLatency>
+				<FMALatency>4</FMALatency>
+				<VectorFMALatency>4</VectorFMALatency>
+				<FPALUReciprocalOfThroughput>3</FPALUReciprocalOfThroughput>
+				<FPMulReciprocalOfThroughput>3</FPMulReciprocalOfThroughput>
+				<FPVectorALUReciprocalOfThroughput>3</FPVectorALUReciprocalOfThroughput>
+				<FPVectorMulReciprocalOfThroughput>3</FPVectorMulReciprocalOfThroughput>
+				<FMAReciprocalOfThroughput>3</FMAReciprocalOfThroughput>
+				<VectorFMAReciprocalOfThroughput>3</VectorFMAReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<PortNumber>1</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</FMA>
+			
+			<Branch>
 				<Num>2</Num>
 				<Latency>1</Latency>
 				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
@@ -279,19 +341,90 @@ TDP = 112W
 				<PortNumber>6</PortNumber>
 				<LeakageEnergy>0.0271</LeakageEnergy>
 				<DynamicEnergy>0.6514</DynamicEnergy>			
-			</Jump>
+			</Branch>
 			
-			<Memory>
-				<Num>4</Num>
+			<Load>
+				<Num>2</Num>
 				<Latency>1</Latency>
 				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
 				<PortNumber>2</PortNumber>
 				<PortNumber>3</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</Load>
+			
+			<LoadAGU>
+				<Num>2</Num>
+				<Latency>1</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
+				<PortNumber>2</PortNumber>
+				<PortNumber>3</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</LoadAGU>
+			
+			<Store>
+				<Num>1</Num>
+				<Latency>1</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
 				<PortNumber>4</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</Store>
+			
+			<StoreAGU>
+				<Num>1</Num>
+				<Latency>1</Latency>
+				<ReciprocalOfThroughput>1</ReciprocalOfThroughput>
 				<PortNumber>7</PortNumber>
 				<LeakageEnergy>0.0271</LeakageEnergy>
 				<DynamicEnergy>0.6514</DynamicEnergy>			
-			</Memory>
+			</StoreAGU>
+			
+			<AES>
+				<Num>1</Num>
+				<Latency>24</Latency>
+				<ReciprocalOfThroughput>12</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</AES>
+			
+			<VectorString>
+				<Num>1</Num>
+				<Latency>24</Latency>
+				<ReciprocalOfThroughput>12</ReciprocalOfThroughput>
+				<PortNumber>0</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</VectorString>
+			
+			<BitScan>
+				<Num>1</Num>
+				<Latency>24</Latency>
+				<ReciprocalOfThroughput>12</ReciprocalOfThroughput>
+				<PortNumber>1</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</BitScan>
+			
+			<VectorShuffle>
+				<Num>1</Num>
+				<Latency>24</Latency>
+				<ReciprocalOfThroughput>12</ReciprocalOfThroughput>
+				<PortNumber>5</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</VectorShuffle>
+			
+			<LEA>
+				<Num>1</Num>
+				<Latency>24</Latency>
+				<ReciprocalOfThroughput>12</ReciprocalOfThroughput>
+				<PortNumber>5</PortNumber>
+				<LeakageEnergy>0.0271</LeakageEnergy>
+				<DynamicEnergy>0.6514</DynamicEnergy>			
+			</LEA>
 			
 			<ResultsBroadcastBus>
 				<LeakageEnergy>0.0239</LeakageEnergy>

@@ -64,9 +64,9 @@ public class CoreConfig
 	public int ROBSize;
 	public int IWSize;
 	public int IntRegFileSize;
-	public int FloatRegFileSize;
+	public int VectorRegFileSize;
 	public int IntArchRegNum;
-	public int FloatArchRegNum;
+	public int VectorArchRegNum;
 	
 	public int BranchMispredPenalty;
 	
@@ -78,8 +78,21 @@ public class CoreConfig
 	public int FloatALUNum;
 	public int FloatMulNum;
 	public int FloatDivNum;
-	public int JumpNum;
-	public int MemoryNum;
+	public int IntVectorALUNum;
+	public int IntVectorMulNum;
+	public int FloatVectorALUNum;
+	public int FloatVectorMulNum;
+	public int FMANum;
+	public int BranchNum;
+	public int LoadNum;
+	public int LoadAGUNum;
+	public int StoreNum;
+	public int StoreAGUNum;
+	public int AESNum;
+	public int VectorStringNum;
+	public int BitScanNum;
+	public int VectorShuffleNum;
+	public int LEANum;
 	
 	public int IntALULatency;
 	public int IntMulLatency;
@@ -87,8 +100,21 @@ public class CoreConfig
 	public int FloatALULatency;
 	public int FloatMulLatency;
 	public int FloatDivLatency;
-	public int JumpLatency;
-	public int MemoryLatency;
+	public int IntVectorALULatency;
+	public int IntVectorMulLatency;
+	public int FloatVectorALULatency;
+	public int FloatVectorMulLatency;
+	public int FMALatency;
+	public int BranchLatency;
+	public int LoadLatency;
+	public int LoadAGULatency;
+	public int StoreLatency;
+	public int StoreAGULatency;
+	public int AESLatency;
+	public int VectorStringLatency;
+	public int BitScanLatency;
+	public int VectorShuffleLatency;
+	public int LEALatency;
 	
 	public int IntALUReciprocalOfThroughput;
 	public int IntMulReciprocalOfThroughput;
@@ -96,8 +122,21 @@ public class CoreConfig
 	public int FloatALUReciprocalOfThroughput;
 	public int FloatMulReciprocalOfThroughput;
 	public int FloatDivReciprocalOfThroughput;
-	public int JumpReciprocalOfThroughput;
-	public int MemoryReciprocalOfThroughput;
+	public int IntVectorALUReciprocalOfThroughput;
+	public int IntVectorMulReciprocalOfThroughput;
+	public int FloatVectorALUReciprocalOfThroughput;
+	public int FloatVectorMulReciprocalOfThroughput;
+	public int FMAReciprocalOfThroughput;
+	public int BranchReciprocalOfThroughput;
+	public int LoadReciprocalOfThroughput;
+	public int LoadAGUReciprocalOfThroughput;
+	public int StoreReciprocalOfThroughput;
+	public int StoreAGUReciprocalOfThroughput;
+	public int AESReciprocalOfThroughput;
+	public int VectorStringReciprocalOfThroughput;
+	public int BitScanReciprocalOfThroughput;
+	public int VectorShuffleReciprocalOfThroughput;
+	public int LEAReciprocalOfThroughput;
 	
 	public int[] IntALUPortNumbers;
 	public int[] IntMulPortNumbers;
@@ -105,8 +144,21 @@ public class CoreConfig
 	public int[] FloatALUPortNumbers;
 	public int[] FloatMulPortNumbers;
 	public int[] FloatDivPortNumbers;
-	public int[] JumpPortNumbers;
-	public int[] MemoryPortNumbers;
+	public int[] IntVectorALUPortNumbers;
+	public int[] IntVectorMulPortNumbers;
+	public int[] FloatVectorALUPortNumbers;
+	public int[] FloatVectorMulPortNumbers;
+	public int[] FMAPortNumbers;
+	public int[] BranchPortNumbers;
+	public int[] LoadPortNumbers;
+	public int[] LoadAGUPortNumbers;
+	public int[] StorePortNumbers;
+	public int[] StoreAGUPortNumbers;
+	public int[] AESPortNumbers;
+	public int[] VectorStringPortNumbers;
+	public int[] BitScanPortNumbers;
+	public int[] VectorShufflePortNumbers;
+	public int[] LEAPortNumbers;
 	
 	public Vector<CacheConfig> coreCacheList = new Vector<CacheConfig>();
 
@@ -122,19 +174,38 @@ public class CoreConfig
 	public EnergyConfig intRATPower;
 	public EnergyConfig floatRATPower;
 	public EnergyConfig intFreeListPower;
-	public EnergyConfig floatFreeListPower;
+	public EnergyConfig vectorFreeListPower;
 	public EnergyConfig lsqPower;
 	public EnergyConfig intRegFilePower;
-	public EnergyConfig floatRegFilePower;
+	public EnergyConfig vectorRegFilePower;
 	public EnergyConfig iwPower;
 	public EnergyConfig robPower;
-	public EnergyConfig intALUPower;
-	public EnergyConfig floatALUPower;
-	public EnergyConfig complexALUPower;
 	public EnergyConfig resultsBroadcastBusPower;
 	public EnergyConfig iTLBPower;
 	public EnergyConfig dTLBPower;
 	public EnergyConfig sTLBPower;
+	
+	public EnergyConfig IntALUPower;
+	public EnergyConfig IntMulPower;
+	public EnergyConfig IntDivPower;
+	public EnergyConfig FloatALUPower;
+	public EnergyConfig FloatMulPower;
+	public EnergyConfig FloatDivPower;
+	public EnergyConfig IntVectorALUPower;
+	public EnergyConfig IntVectorMulPower;
+	public EnergyConfig FloatVectorALUPower;
+	public EnergyConfig FloatVectorMulPower;
+	public EnergyConfig FMAPower;
+	public EnergyConfig BranchPower;
+	public EnergyConfig LoadPower;
+	public EnergyConfig LoadAGUPower;
+	public EnergyConfig StorePower;
+	public EnergyConfig StoreAGUPower;
+	public EnergyConfig AESPower;
+	public EnergyConfig VectorStringPower;
+	public EnergyConfig BitScanPower;
+	public EnergyConfig VectorShufflePower;
+	public EnergyConfig LEAPower;
 	
 	public int getICacheLatency() {
 		int latency = 0;

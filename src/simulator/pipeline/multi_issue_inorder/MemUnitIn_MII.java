@@ -2,6 +2,8 @@ package pipeline.multi_issue_inorder;
 
 import config.SimulationConfig;
 import memorysystem.AddressCarryingEvent;
+import memorysystem.Cache;
+import pipeline.outoforder.OutOrderCoreMemorySystem;
 import generic.Core;
 import generic.Event;
 import generic.EventQueue;
@@ -76,6 +78,46 @@ public class MemUnitIn_MII extends SimulationElement{
 					{
 						break;
 					}
+				}
+				if(ins.getOperationType() == OperationType.read_prefetch)
+				{
+					Cache cacheToPrefetchTo = containingExecutionEngine.getCoreMemorySystem().getL1Cache();
+					for(int i = 2; i <= ins.getSourceOperand2().getValue(); i++)
+					{
+						cacheToPrefetchTo = cacheToPrefetchTo.nextLevel;
+					}
+					
+					long addr = ins.getSourceOperand1MemValue();
+					
+					if(cacheToPrefetchTo.isBusy(addr))
+						break;
+					
+					AddressCarryingEvent addressEvent = new AddressCarryingEvent(core.getEventQueue(),
+							0, containingExecutionEngine.getCoreMemorySystem(), cacheToPrefetchTo, RequestType.Cache_Read, addr);
+					
+					cacheToPrefetchTo.getPort().put(addressEvent);
+					
+					((InorderCoreMemorySystem_MII)containingExecutionEngine.getCoreMemorySystem()).NoOfSoftwareReadPrefetch++;
+				}
+				if(ins.getOperationType() == OperationType.write_prefetch)
+				{
+					Cache cacheToPrefetchTo = containingExecutionEngine.getCoreMemorySystem().getL1Cache();
+					
+					long addr = ins.getSourceOperand1MemValue();
+					
+					if(cacheToPrefetchTo.isBusy(addr))
+						break;
+					
+					AddressCarryingEvent addressEvent = new AddressCarryingEvent(core.getEventQueue(),
+							0, containingExecutionEngine.getCoreMemorySystem(), cacheToPrefetchTo, RequestType.Cache_Write, addr);
+					/*
+					 * setting as cache write is an approximation
+					 * this would dirty the cache line, and that should actually not happen
+					 */
+					
+					cacheToPrefetchTo.getPort().put(addressEvent);
+					
+					((InorderCoreMemorySystem_MII)containingExecutionEngine.getCoreMemorySystem()).NoOfSoftwareWritePrefetch++;
 				}
 				
 				if(ins.getSerialNo() != instCtr && ins.getOperationType() != OperationType.inValid)

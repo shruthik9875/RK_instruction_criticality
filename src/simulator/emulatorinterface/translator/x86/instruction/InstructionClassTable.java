@@ -836,7 +836,7 @@ public class InstructionClassTable {
 		
 		
 		/*
-		 * TODO cache directives like flush, no-allocate, prefetch
+		 * TODO cache directives like flush, no-allocate
 		 * atomic memory operations
 		 * input and output from/ to ports
 		 * interrupts

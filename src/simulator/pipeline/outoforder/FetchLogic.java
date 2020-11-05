@@ -1,6 +1,7 @@
 package pipeline.outoforder;
 
 import config.SimulationConfig;
+import emulatorinterface.translator.x86.registers.Registers;
 import main.ArchitecturalComponent;
 import main.CustomObjectPool;
 import memorysystem.AddressCarryingEvent;
@@ -76,7 +77,8 @@ public class FetchLogic extends SimulationElement {
 				!execEngine.isToStall2() &&
 				!execEngine.isToStall3() &&
 				!execEngine.isToStall4() &&
-				!execEngine.isToStall5())
+				!execEngine.isToStall5() &&
+				!execEngine.isToStall6())
 		{
 			//add instructions, for whom "fetch" from iCache has completed, to fetch buffer
 			//decode stage reads from this buffer

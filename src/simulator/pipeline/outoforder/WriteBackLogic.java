@@ -75,18 +75,6 @@ public class WriteBackLogic extends SimulationElement {
 					writeToRFAndAddToAvailableList(buffer[i].getInstruction().getDestinationOperand(),
 													buffer[i].getPhysicalDestinationRegister());
 				}
-				else if(buffer[i].getInstruction().getOperationType() == OperationType.xchg)
-				{
-					writeToRFAndAddToAvailableList(buffer[i].getInstruction().getSourceOperand1(),
-													buffer[i].getOperand1PhyReg1());
-					
-					if(buffer[i].getInstruction().getSourceOperand1().getOperandType() != buffer[i].getInstruction().getSourceOperand2().getOperandType() ||
-							buffer[i].getOperand1PhyReg1() != buffer[i].getOperand2PhyReg1())
-					{
-						writeToRFAndAddToAvailableList(buffer[i].getInstruction().getSourceOperand2(),
-													buffer[i].getOperand2PhyReg1());
-					}
-				}
 
 				if(SimulationConfig.debugMode)
 				{
@@ -119,13 +107,13 @@ public class WriteBackLogic extends SimulationElement {
 			}
 			else if(destOpnd.isFloatRegisterOperand())
 			{
-				tempRN = execEngine.getFloatingPointRenameTable();
+				tempRN = execEngine.getVectorRenameTable();
 				if(tempRN.getMappingValid(physicalRegister) == false)
 				{
 					tempRN.addToAvailableList(physicalRegister);
 				}
 				tempRN.setValueValid(true, physicalRegister);
-				execEngine.getFloatingPointRegisterFile().setValueValid(true, physicalRegister);
+				execEngine.getVectorRegisterFile().setValueValid(true, physicalRegister);
 			}
 		}
 	}

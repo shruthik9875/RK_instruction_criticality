@@ -104,7 +104,7 @@ public class ObjParser
 		
 		// Branch address
 		Operand branchAddress = Operand.getImmediateOperand();
-		staticBranchMicroOp = Instruction.getBranchInstruction(branchAddress);
+		staticBranchMicroOp = Instruction.getBranchInstruction(branchAddress, Registers.getEFlagsRegister());
 	}
 	
 	/**

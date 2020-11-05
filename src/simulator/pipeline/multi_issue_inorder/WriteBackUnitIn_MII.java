@@ -94,16 +94,7 @@ public class WriteBackUnitIn_MII extends SimulationElement{
 				
 				//write-back
 				incrementNumRegFileAccesses(ins.getDestinationOperand(), 1);
-				if(ins.getOperationType() == OperationType.xchg)
-				{
-					incrementNumRegFileAccesses(ins.getSourceOperand1(), 1);
-					if(ins.getSourceOperand1().getValue() != ins.getSourceOperand2().getValue()
-							|| ins.getSourceOperand1().getOperandType() != ins.getSourceOperand2().getOperandType())
-					{
-						incrementNumRegFileAccesses(ins.getSourceOperand2(), 1);
-					}
-				}
-				
+								
 				if(ins.getSerialNo() != instCtr && ins.getOperationType() != OperationType.inValid)
 				{
 					misc.Error.showErrorAndExit("wb out of order!!");
@@ -169,7 +160,7 @@ public class WriteBackUnitIn_MII extends SimulationElement{
 		EnergyConfig totalPower = new EnergyConfig(0, 0);
 		EnergyConfig intRegFilePower = new EnergyConfig(core.getIntRegFilePower(), numIntRegFileAccesses);
 		totalPower.add(totalPower, intRegFilePower);
-		EnergyConfig floatRegFilePower = new EnergyConfig(core.getFpRegFilePower(), numFloatRegFileAccesses);
+		EnergyConfig floatRegFilePower = new EnergyConfig(core.getVectorRegFilePower(), numFloatRegFileAccesses);
 		totalPower.add(totalPower, floatRegFilePower);
 		
 		intRegFilePower.printEnergyStats(outputFileWriter, componentName + ".int");

@@ -92,7 +92,7 @@ public class RegisterFile extends SimulationElement{
 		}
 		else
 		{
-			totalPower = new EnergyConfig(core.getFpRegFilePower(), numAccesses);
+			totalPower = new EnergyConfig(core.getVectorRegFilePower(), numAccesses);
 		}
 		
 		totalPower.printEnergyStats(outputFileWriter, componentName);		

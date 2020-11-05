@@ -11,8 +11,10 @@ import memorysystem.CoreMemorySystem;
 public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 	
 	MultiIssueInorderExecutionEngine containingExecEngine;
-	public int numOfLoads=0;
-	public long numOfStores;
+	public long numOfLoads=0;
+	public long numOfStores=0;
+	public long NoOfSoftwareReadPrefetch = 0;
+	public long NoOfSoftwareWritePrefetch = 0;
 	public InorderCoreMemorySystem_MII(Core core)
 	{
 		super(core);
@@ -189,6 +191,16 @@ public class InorderCoreMemorySystem_MII extends CoreMemorySystem {
 	@Override
 	public void setNumberOfValueForwardings(long numValueForwardings) {
 		
+	}
+
+	@Override
+	public long getNumberOfSoftwareReadPrefetches() {
+		return NoOfSoftwareReadPrefetch;
+	}
+
+	@Override
+	public long getNumberOfSoftwareWritePrefetches() {
+		return NoOfSoftwareWritePrefetch;
 	}
 
 }

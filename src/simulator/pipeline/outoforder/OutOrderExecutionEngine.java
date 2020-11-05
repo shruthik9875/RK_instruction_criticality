@@ -35,9 +35,9 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 	private ReorderBuffer reorderBuffer;
 	private InstructionWindow instructionWindow;
 	private RegisterFile integerRegisterFile;
-	private RegisterFile floatingPointRegisterFile;
+	private RegisterFile vectorRegisterFile;
 	private RenameTable integerRenameTable;
-	private RenameTable floatingPointRenameTable;
+	private RenameTable vectorRenameTable;
 
 	//Core-specific memory system (a set of LSQ, TLB and L1 cache)
 	private OutOrderCoreMemorySystem outOrderCoreMemorySystem;
@@ -61,6 +61,9 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 	private boolean toStall5;					//if branch mis-predicted
 	//fetcher stall
 
+	private boolean toStall6;					//decode is stalled because of a preceding serialization instruction
+	//fetcher stall
+
 
 	public long prevCycles;
 
@@ -75,8 +78,8 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		instructionWindow = new InstructionWindow(core, this);
 		integerRegisterFile = new RegisterFile(core, core.getIntegerRegisterFileSize());
 		integerRenameTable = new RenameTable(this, core.getNIntegerArchitecturalRegisters(), core.getIntegerRegisterFileSize(), integerRegisterFile, core.getNo_of_input_pipes());
-		floatingPointRegisterFile = new RegisterFile(core, core.getFloatingPointRegisterFileSize());
-		floatingPointRenameTable = new RenameTable(this, core.getNFloatingPointArchitecturalRegisters(), core.getFloatingPointRegisterFileSize(), floatingPointRegisterFile, core.getNo_of_input_pipes());
+		vectorRegisterFile = new RegisterFile(core, core.getVectorRegisterFileSize());
+		vectorRenameTable = new RenameTable(this, core.getNVectorArchitecturalRegisters(), core.getVectorRegisterFileSize(), vectorRegisterFile, core.getNo_of_input_pipes());
 
 		fetchBuffer = new GenericCircularQueue(Instruction.class, core.getDecodeWidth());
 		fetcher = new FetchLogic(core, this);
@@ -95,6 +98,7 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		toStall3 = false;
 		toStall4 = false;
 		toStall5 = false;
+		toStall6 = false;
 		prevCycles=0;
 	}
 
@@ -110,12 +114,12 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		return decoder;
 	}
 
-	public RegisterFile getFloatingPointRegisterFile() {
-		return floatingPointRegisterFile;
+	public RegisterFile getVectorRegisterFile() {
+		return vectorRegisterFile;
 	}
 
-	public RenameTable getFloatingPointRenameTable() {
-		return floatingPointRenameTable;
+	public RenameTable getVectorRenameTable() {
+		return vectorRenameTable;
 	}
 
 	public RegisterFile getIntegerRegisterFile() {
@@ -176,6 +180,14 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 
 	public void setToStall5(boolean toStall5) {
 		this.toStall5 = toStall5;
+	}
+
+	public boolean isToStall6() {
+		return toStall6;
+	}
+
+	public void setToStall6(boolean toStall6) {
+		this.toStall6 = toStall6;
 	}
 
 	public GenericCircularQueue<Instruction> getFetchBuffer() {
@@ -253,7 +265,7 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		EnergyConfig intRegFilePower =  getIntegerRegisterFile().calculateAndPrintEnergy(outputFileWriter, componentName + ".intRegFile");
 		totalPower.add(totalPower, intRegFilePower);
 
-		EnergyConfig floatRegFilePower =  getFloatingPointRegisterFile().calculateAndPrintEnergy(outputFileWriter, componentName + ".floatRegFile");
+		EnergyConfig floatRegFilePower =  getVectorRegisterFile().calculateAndPrintEnergy(outputFileWriter, componentName + ".floatRegFile");
 		totalPower.add(totalPower, floatRegFilePower);
 
 		EnergyConfig iwPower =  getInstructionWindow().calculateAndPrintEnergy(outputFileWriter, componentName + ".InstrWindow");
