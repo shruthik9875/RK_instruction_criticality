@@ -6,6 +6,7 @@ import config.EnergyConfig;
 import memorysystem.CoreMemorySystem;
 import pipeline.ExecutionCore;
 import pipeline.ExecutionEngine;
+import pipeline.criticality_subsystem.CriticalitySubsystem;
 import generic.Core;
 import generic.GenericCircularQueue;
 import generic.Instruction;
@@ -41,6 +42,8 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 
 	//Core-specific memory system (a set of LSQ, TLB and L1 cache)
 	private OutOrderCoreMemorySystem outOrderCoreMemorySystem;
+	
+	public CriticalitySubsystem criticalitySubsystem;
 
 	//flags
 	private boolean toStall1;					//if IW full
@@ -91,6 +94,8 @@ public class OutOrderExecutionEngine extends ExecutionEngine {
 		selector = new SelectLogic(core, this);
 		executer = new ExecutionLogic(core, this);
 		writeBackLogic = new WriteBackLogic(core, this);
+		
+		criticalitySubsystem = new CriticalitySubsystem(containingCore);
 
 
 		toStall1 = false;

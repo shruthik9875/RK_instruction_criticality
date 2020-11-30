@@ -2,6 +2,7 @@ package pipeline.outoforder;
 
 import memorysystem.LSQEntry;
 import generic.Core;
+import generic.GlobalClock;
 import generic.Instruction;
 
 public class ReorderBufferEntry {
@@ -28,6 +29,10 @@ public class ReorderBufferEntry {
 	private boolean isWriteBackDone2;
 	private IWEntry associatedIWEntry;
 	private LSQEntry lsqEntry = null;
+	
+	public long issueTime;
+	public long executionCompleteTime;
+	public boolean isMispredictedBranch;
 	
 	int pos;
 	
@@ -59,7 +64,10 @@ public class ReorderBufferEntry {
 	
 	public void setIssued(boolean issued)
 	{
-		isIssued = issued;
+		if(isIssued == false && issued == true)
+			issueTime = GlobalClock.getCurrentTime();
+		
+		isIssued = issued;		
 	}
 	
 	public boolean getExecuted()
@@ -69,6 +77,9 @@ public class ReorderBufferEntry {
 	
 	public void setExecuted(boolean executed)
 	{
+		if(isExecuted == false && executed == true)
+			executionCompleteTime = GlobalClock.getCurrentTime();
+		
 		isExecuted = executed;
 	}
 	
@@ -250,6 +261,20 @@ public class ReorderBufferEntry {
 		sb.append("wb1 = " + isWriteBackDone1 + " ");
 		sb.append("wb2 = " + isWriteBackDone2 + "\n");
 		return sb.toString();
+	}
+	
+	public void copy(ReorderBufferEntry source)
+	{
+		this.instruction.copy(source.getInstruction());
+		this.threadID = source.threadID;
+		this.operand1PhyReg1 = source.operand1PhyReg1;
+		this.operand1PhyReg2 = source.operand1PhyReg2;
+		this.operand2PhyReg1 = source.operand2PhyReg1;
+		this.operand2PhyReg2 = source.operand2PhyReg2;
+		this.physicalDestinationRegister = source.physicalDestinationRegister;
+		this.FUInstance = source.FUInstance;			//which FU has been assigned
+		this.issueTime = source.issueTime;
+		this.executionCompleteTime = source.executionCompleteTime;
 	}
 
 }

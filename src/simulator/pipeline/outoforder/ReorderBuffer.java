@@ -231,6 +231,8 @@ public class ReorderBuffer extends SimulationElement{
 					//{
 					//	PinPointsProcessing.processEndOfSlice();
 					//}
+					if(core.getCoreConfig().criticalityDump)
+						((OutOrderExecutionEngine)core.getExecEngine()).criticalitySubsystem.graph.criticalityDump();
 				}
 				
 				//if store, and if store not yet validated
@@ -246,6 +248,7 @@ public class ReorderBuffer extends SimulationElement{
 				}
 				
 				//branch prediction
+				first.isMispredictedBranch = false;
 				if(firstOpType == OperationType.branch)
 				{
 					//perform prediction
@@ -256,6 +259,7 @@ public class ReorderBuffer extends SimulationElement{
 					{	
 						anyMispredictedBranch = true;
 						mispredCount++;
+						first.isMispredictedBranch = true;
 					}	
 					this.execEngine.getBranchPredictor().incrementNumAccesses(1);
 					
@@ -324,6 +328,16 @@ public class ReorderBuffer extends SimulationElement{
 					writeInstructionToFile(firstInstruction);
 				}
 				
+				//criticality training
+				if(execEngine.criticalitySubsystem.graph.isWindowFull())
+				{
+					execEngine.criticalitySubsystem.graph.computeEdges();
+					execEngine.criticalitySubsystem.graph.computeCriticality();
+					execEngine.criticalitySubsystem.graph.train(execEngine.criticalitySubsystem.predictorTable);
+					execEngine.criticalitySubsystem.graph.slideWindow();
+				}
+				execEngine.criticalitySubsystem.graph.insert(first);
+				
 				//free ROB entry
 				retireInstructionAtHead();
 				
@@ -363,6 +377,9 @@ public class ReorderBuffer extends SimulationElement{
 	{
 		ROB[head].setValid(false);
 		ROB[head].setInstruction(null);
+		ROB[head].executionCompleteTime = -1;
+		ROB[head].isMispredictedBranch = false;
+		ROB[head].issueTime = -1;
 		if(head == tail)
 		{
 			head = -1;

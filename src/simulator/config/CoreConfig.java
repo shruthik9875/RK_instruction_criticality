@@ -22,6 +22,9 @@ package config;
 
 import java.util.Vector;
 import generic.PortType;
+import pipeline.criticality_subsystem.ApportioningStrategy;
+import pipeline.criticality_subsystem.CounterModel;
+import pipeline.criticality_subsystem.GraphModel;
 
 public class CoreConfig 
 {
@@ -159,6 +162,16 @@ public class CoreConfig
 	public int[] BitScanPortNumbers;
 	public int[] VectorShufflePortNumbers;
 	public int[] LEAPortNumbers;
+	
+	//criticality
+	public GraphModel graphModel;
+	public int windowSize;
+	public ApportioningStrategy apportioningStrategy;
+	public CounterModel counterModel;
+	public int counterWidth;
+	public int numEntriesPredictorTable;
+	public boolean criticalityDump;
+	public boolean graphSnapshot;
 	
 	public Vector<CacheConfig> coreCacheList = new Vector<CacheConfig>();
 

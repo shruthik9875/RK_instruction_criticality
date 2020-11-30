@@ -39,6 +39,9 @@ import memorysystem.nuca.NucaCache.Mapping;
 import memorysystem.nuca.NucaCache.NucaType;
 import net.NOC.CONNECTIONTYPE;
 import net.NOC.TOPOLOGY;
+import pipeline.criticality_subsystem.ApportioningStrategy;
+import pipeline.criticality_subsystem.CounterModel;
+import pipeline.criticality_subsystem.GraphModel;
 import net.RoutingAlgo;
 import config.MainMemoryConfig;
 import config.MainMemoryConfig.RowBufferPolicy;
@@ -752,7 +755,77 @@ public class XMLParser
 					core.LEAPortNumbers[j] = Integer.parseInt(leaElmnt.getElementsByTagName("PortNumber").item(j).getFirstChild().getNodeValue());
 				}
 				core.LEAPower = getEnergyConfig(leaElmnt);
-							
+				
+				Element criticalityElmnt = (Element)(coreElmnt.getElementsByTagName("Criticality")).item(0);
+				String graphModelString = getImmediateString("GraphModel", criticalityElmnt);
+				if(graphModelString.equalsIgnoreCase("Fields"))
+				{
+					core.graphModel = GraphModel.Fields;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed1"))
+				{
+					core.graphModel = GraphModel.Proposed1;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed2"))
+				{
+					core.graphModel = GraphModel.Proposed2;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed3"))
+				{
+					core.graphModel = GraphModel.Proposed3;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed4"))
+				{
+					core.graphModel = GraphModel.Proposed4;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed5"))
+				{
+					core.graphModel = GraphModel.Proposed5;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed6"))
+				{
+					core.graphModel = GraphModel.Proposed6;
+				}
+				else if(graphModelString.equalsIgnoreCase("Proposed7"))
+				{
+					core.graphModel = GraphModel.Proposed7;
+				}
+				core.windowSize = Integer.parseInt(getImmediateString("WindowSize", criticalityElmnt));
+				String apportionString = getImmediateString("ApportioningStrategy", criticalityElmnt);
+				if(apportionString.equalsIgnoreCase("None"))
+				{
+					core.apportioningStrategy = ApportioningStrategy.None;
+				}
+				else if(apportionString.equalsIgnoreCase("FixedConstantSlack"))
+				{
+					core.apportioningStrategy = ApportioningStrategy.FixedConstantSlack;
+				}
+				else if(apportionString.equalsIgnoreCase("FixedEquallyApportioned"))
+				{
+					core.apportioningStrategy = ApportioningStrategy.FixedEquallyApportioned;
+				}
+				else if(apportionString.equalsIgnoreCase("Adaptive"))
+				{
+					core.apportioningStrategy = ApportioningStrategy.Adaptive;
+				}
+				String counterString = getImmediateString("CounterModel", criticalityElmnt);
+				if(counterString.equalsIgnoreCase("Fields"))
+				{
+					core.counterModel = CounterModel.Fields;
+				}
+				if(counterString.equalsIgnoreCase("UpDown"))
+				{
+					core.counterModel = CounterModel.UpDown;
+				}
+				if(counterString.equalsIgnoreCase("Probabilistic"))
+				{
+					core.counterModel = CounterModel.Probabilistic;
+				}
+				core.counterWidth = Integer.parseInt(getImmediateString("CounterWidth", criticalityElmnt));
+				core.numEntriesPredictorTable = Integer.parseInt(getImmediateString("NumEntriesPredictorTable", criticalityElmnt));
+				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
+				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
+				
 				//set Branch Predictor Parameters
 				core.branchPredictor = new BranchPredictorConfig();
 				Element predictorElmnt = (Element)(coreElmnt.getElementsByTagName("BranchPredictor").item(0));

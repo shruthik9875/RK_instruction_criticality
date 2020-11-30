@@ -1,0 +1,705 @@
+package pipeline.criticality_subsystem;
+
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Map.Entry;
+
+import config.SimulationConfig;
+import generic.Core;
+import generic.OperationType;
+import pipeline.outoforder.OutOrderExecutionEngine;
+import pipeline.outoforder.ReorderBufferEntry;
+
+public class Graph {
+	
+	public GraphModel graphModel;
+	public int windowSize;
+	Node nodes[];
+	int edges[][];
+	
+	Core containingCore;
+	long coreStepSize;
+	int decodeWidth;
+	int commitWidth;
+	int iCacheLatency;
+	int ROBSize;
+	
+	int insertCounter;
+	
+	HashMap<Long, SlackCounters> slackCountsForDump;
+	int slideCount;
+	
+	public Graph(GraphModel graphModel, int windowSize, Core containingCore)
+	{
+		this.graphModel = graphModel;
+		this.windowSize = windowSize;
+		if(graphModel == GraphModel.Fields)
+			this.windowSize = 3*windowSize;
+		
+		nodes = new Node[this.windowSize];
+		//for(int i = 0; i < windowSize; i++)
+		//	nodes[i].robEntry.setInstruction(new Instruction());
+		edges = new int[this.windowSize][];
+		for(int i = 0; i < this.windowSize; i++)
+		{
+			edges[i] = new int[this.windowSize];
+			for(int j = 0; j < this.windowSize; j++)
+			{
+				edges[i][j] = -1;
+			}
+		}
+		
+		this.containingCore = containingCore;
+		this.coreStepSize = containingCore.getStepSize();
+		this.decodeWidth = containingCore.getDecodeWidth();
+		this.commitWidth = containingCore.getRetireWidth();
+		this.iCacheLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getiCache().getLatency());
+		this.ROBSize = ((OutOrderExecutionEngine)containingCore.getExecEngine()).getReorderBuffer().getMaxROBSize();
+		
+		insertCounter = 0;
+		
+		if(containingCore.getCoreConfig().criticalityDump)
+			slackCountsForDump = new HashMap<Long, SlackCounters>();
+	}
+	
+	public void slideWindow()
+	{
+		if(containingCore.getCoreConfig().graphSnapshot)
+		{
+			slideCount++;
+			if(slideCount == 134000) //roughly 30M instructions when window size is 448
+			{
+				graphSnapshot();
+			}
+		}
+		
+		for(int i = 0; i < windowSize/2; i++)
+		{
+			nodes[i].robEntry.copy(nodes[i+windowSize/2].robEntry);
+			nodes[i].weight = nodes[i+windowSize/2].weight;
+		}
+		insertCounter = windowSize/2;
+		
+		for(int i = 0; i < this.windowSize; i++)
+		{
+			for(int j = 0; j < this.windowSize; j++)
+			{
+				edges[i][j] = -1;
+			}
+			
+			nodes[i].ASAPSchedule = -1;
+			nodes[i].localALAPSchedule = Integer.MAX_VALUE;
+			nodes[i].globalALAPSchedule = Integer.MAX_VALUE;
+			nodes[i].localSlack = -1;
+			nodes[i].globalSlack = -1;
+			nodes[i].apportionedSlack = -1;
+		}
+	}
+	
+	public void insert(ReorderBufferEntry newEntry)
+	{
+		nodes[insertCounter].robEntry.copy(newEntry);
+		nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+		if(graphModel == GraphModel.Proposed5)
+			nodes[insertCounter].weight = 5; // approx = (0.85 * L1 latency + 0.15 * L2 latency)
+//		if(graphModel == GraphModel.Proposed6) TODO
+//			nodes[insertCounter].weight = 
+		if(nodes[insertCounter].weight < 1)
+			nodes[insertCounter].weight = 1;
+		insertCounter++;
+		
+		if(graphModel == GraphModel.Fields)
+		{
+			nodes[insertCounter].robEntry.copy(newEntry);
+			nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			if(nodes[insertCounter].weight < 1)
+				nodes[insertCounter].weight = 1;
+			insertCounter++;
+			
+			nodes[insertCounter].robEntry.copy(newEntry);
+			nodes[insertCounter].weight = (int)((nodes[insertCounter].robEntry.executionCompleteTime - nodes[insertCounter].robEntry.issueTime)/coreStepSize);
+			if(nodes[insertCounter].weight < 1)
+				nodes[insertCounter].weight = 1;
+			insertCounter++;
+		}
+	}
+	
+	public boolean isWindowFull()
+	{
+		return (insertCounter >= windowSize);
+	}
+	
+	public void computeEdges()
+	{
+		switch(graphModel)
+		{
+			case Fields:
+			{
+				//D-D edges
+				for(int i = 0; i < insertCounter - 3; i = i + 3)
+				{
+					if((i+1)%decodeWidth == 0)
+					{
+						edges[i][i+3] = 1;
+					}
+					else
+					{
+						edges[i][i+3] = 0;
+					}
+				}
+				
+				//C-D edges
+				for(int i = 2; i < insertCounter - ROBSize*3 + 2; i = i + 3)
+				{
+					edges[i][i + ROBSize * 3 - 2] = 0;
+				}
+				
+				//E-D edges
+				for(int i = 1; i < insertCounter - 3; i = i + 3)
+				{
+					if(nodes[i].robEntry.isMispredictedBranch)
+					{
+						edges[i][i+2] = iCacheLatency;
+					}
+				}
+				
+				//D-E edges
+				for(int i = 0; i < insertCounter; i = i + 3)
+				{
+					edges[i][i+1] = 1;
+				}
+				
+				//E-E edges
+				for(int i = 1; i < insertCounter; i = i + 3)
+				{
+					ReorderBufferEntry source = nodes[i].robEntry;
+					for(int j = i + 3; j < insertCounter; j = j + 3)
+					{
+						ReorderBufferEntry dest = nodes[j].robEntry;
+						if(source.getThreadID() == dest.getThreadID()
+								&& (/* register dependency */
+									(source.getPhysicalDestinationRegister() != -1
+										&& (source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2()))
+									|| /* memory dependency */
+									(source.getInstruction().getOperationType() == OperationType.store
+										&& dest.getInstruction().getOperationType() == OperationType.load
+										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+									))
+						{
+							edges[i][j] = (int)(nodes[i].weight) - 1;
+						}
+					}
+				}
+				
+				//E-C edges
+				for(int i = 1; i < insertCounter; i = i + 3)
+				{
+					edges[i][i+1] = (int)(nodes[i].weight);
+				}
+				
+				//C-C edges
+				for(int i = 2; i < insertCounter - 3; i = i + 3)
+				{
+					if((i+1)%commitWidth == 0)
+					{
+						edges[i][i+3] = 1;
+					}
+					else
+					{
+						edges[i][i+3] = 0;
+					}
+				}
+				break;
+			}
+			
+			case Proposed1:
+			case Proposed2:
+			case Proposed3:
+			case Proposed4:
+			case Proposed5:
+			case Proposed6:
+			case Proposed7:
+			{
+				//data dependency
+				for(int i = 0; i < insertCounter; i = i + 1)
+				{
+					ReorderBufferEntry source = nodes[i].robEntry;
+					for(int j = i + 1; j < insertCounter; j = j + 1)
+					{
+						ReorderBufferEntry dest = nodes[j].robEntry;
+						if(source.getThreadID() == dest.getThreadID()
+								&& (/* register dependency */
+									(source.getPhysicalDestinationRegister() != -1
+										&& (source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg1()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand1PhyReg2()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg1()
+											|| source.getPhysicalDestinationRegister() == dest.getOperand2PhyReg2()))
+									|| /* memory dependency */
+									(source.getInstruction().getOperationType() == OperationType.store
+										&& dest.getInstruction().getOperationType() == OperationType.load
+										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
+									))
+						{
+							edges[i][j] = 1;
+						}
+					}
+				}
+				
+				//control dependency
+				//TODO Proposed7
+				for(int i = 0; i < insertCounter; i++)
+				{
+					if(nodes[i].robEntry.isMispredictedBranch)
+					{
+						edges[i][i+1] = 1;
+					}
+				}
+				
+				//total store order
+				if(graphModel != GraphModel.Proposed2 && graphModel != GraphModel.Proposed4)//TODO Proposed 5, 6, 7
+				{
+					for(int i = 0; i < insertCounter; i++)
+					{
+						if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.store)
+						{
+							for(int j = i + 1; j < insertCounter; j++)
+							{
+								if(nodes[j].robEntry.getInstruction().getOperationType() == OperationType.store)
+								{
+									edges[i][j] = 1;
+									break;
+								}
+							}
+						}
+					}
+				}
+				
+				//store to an address must happen after an earlier load to the same address
+				if(graphModel != GraphModel.Proposed3 && graphModel != GraphModel.Proposed4)//TODO Proposed 5, 6, 7
+				{
+					for(int i = 0; i < insertCounter; i++)
+					{
+						if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+						{
+							for(int j = i + 1; j < insertCounter; j++)
+							{
+								if(nodes[j].robEntry.getInstruction().getOperationType() == OperationType.store
+										&& nodes[i].robEntry.getInstruction().getSourceOperand1MemValue() == nodes[j].robEntry.getInstruction().getSourceOperand1MemValue())
+								{
+									edges[i][j] = 1;
+								}
+							}
+						}
+					}
+				}
+				break;
+			}
+		}
+	}
+	
+	public void computeCriticality()
+	{
+		//for fields, path comprises of edge weights only
+		//for proposed ones, path comprises of both node and edge weights
+		
+		int ASAPGraphRuntime = -1;
+		for(int i = 0; i < windowSize; i++)
+		{
+			computeASAPSchedule(i);
+			if(nodes[i].ASAPSchedule + nodes[i].weight > ASAPGraphRuntime)
+				ASAPGraphRuntime = nodes[i].ASAPSchedule + nodes[i].weight;
+		}
+		
+		for(int i = windowSize - 1; i >= 0; i--)
+		{
+			computeGlobalALAPSchedule(i, ASAPGraphRuntime);
+		}
+		
+		for(int i = windowSize - 1; i >= 0; i--)
+		{
+			computeLocalALAPSchedule(i, ASAPGraphRuntime);
+		}
+		
+		computeApportionedSlack();
+		
+		for(int i = 0; i < windowSize; i++)
+		{
+			nodes[i].globalSlack = nodes[i].globalALAPSchedule - nodes[i].ASAPSchedule;
+			nodes[i].localSlack = nodes[i].localALAPSchedule - nodes[i].ASAPSchedule;
+			
+			if(containingCore.getCoreConfig().criticalityDump)
+			{
+				if(slackCountsForDump.containsKey(nodes[i].robEntry.getInstruction().getCISCProgramCounter()) == false)
+				{
+					SlackCounters newCounter = new SlackCounters();
+					slackCountsForDump.put(nodes[i].robEntry.getInstruction().getCISCProgramCounter(), newCounter);
+				}
+				
+				SlackCounters counter = slackCountsForDump.get(nodes[i].robEntry.getInstruction().getCISCProgramCounter());
+				counter.numDynamicInstances++;
+				if(nodes[i].globalSlack < 200)
+					counter.globalSlackCounts[nodes[i].globalSlack]++;
+				else
+					counter.globalSlackCounts[199]++;
+				if(nodes[i].localSlack < 200)
+					counter.localSlackCounts[nodes[i].localSlack]++;
+				else
+					counter.localSlackCounts[199]++;
+				if(nodes[i].apportionedSlack < 200)
+					counter.apportionedSlackCounts[nodes[i].apportionedSlack]++;
+				else
+					counter.apportionedSlackCounts[199]++;
+			}
+		}
+	}
+	
+	void computeASAPSchedule(int nodeIndex)
+	{
+		if(nodes[nodeIndex].ASAPSchedule > -1)
+			return;
+		
+		for(int i = 0; i < windowSize; i++)
+		{
+			if(edges[i][nodeIndex] != -1)
+			{
+				if(nodes[i].ASAPSchedule == -1)
+				{//don't see the code ever coming here
+					System.out.println("should we be here?");
+					computeASAPSchedule(i);
+				}
+				
+				if(graphModel == GraphModel.Fields)
+				{
+					if(nodes[i].ASAPSchedule + edges[i][nodeIndex] > nodes[nodeIndex].ASAPSchedule)
+					{
+						nodes[nodeIndex].ASAPSchedule = nodes[i].ASAPSchedule + edges[i][nodeIndex]; 
+					}
+				}
+				else
+				{
+					if(nodes[i].ASAPSchedule + nodes[i].weight + edges[i][nodeIndex] > nodes[nodeIndex].ASAPSchedule)
+					{
+						nodes[nodeIndex].ASAPSchedule = nodes[i].ASAPSchedule + nodes[i].weight + edges[i][nodeIndex]; 
+					}
+				}				
+			}
+		}
+		
+		if(nodes[nodeIndex].ASAPSchedule == -1)
+			nodes[nodeIndex].ASAPSchedule = 0;
+	}
+	
+	void computeGlobalALAPSchedule(int nodeIndex, int ASAPGraphRuntime)
+	{
+		if(nodes[nodeIndex].globalALAPSchedule < Integer.MAX_VALUE)
+			return;
+		
+		for(int i = windowSize - 1; i >= 0; i--)
+		{
+			if(edges[nodeIndex][i] != -1)
+			{
+				if(nodes[i].globalALAPSchedule == -1)
+				{//don't see the code ever coming here
+					System.out.println("should we be here?");
+					computeGlobalALAPSchedule(i, ASAPGraphRuntime);
+				}
+				
+				if(graphModel == GraphModel.Fields)
+				{
+					if(nodes[i].globalALAPSchedule - edges[nodeIndex][i] < nodes[nodeIndex].globalALAPSchedule)
+					{
+						nodes[nodeIndex].globalALAPSchedule = nodes[i].globalALAPSchedule - edges[nodeIndex][i]; 
+					}
+				}
+				else
+				{
+					if(nodes[i].globalALAPSchedule - nodes[nodeIndex].weight - edges[nodeIndex][i] < nodes[nodeIndex].globalALAPSchedule)
+					{
+						nodes[nodeIndex].globalALAPSchedule = nodes[i].globalALAPSchedule - nodes[nodeIndex].weight - edges[nodeIndex][i]; 
+					}
+				}
+			}
+		}
+		
+		if(nodes[nodeIndex].globalALAPSchedule == Integer.MAX_VALUE)
+			nodes[nodeIndex].globalALAPSchedule = ASAPGraphRuntime;
+	}
+	
+	void computeLocalALAPSchedule(int nodeIndex, int ASAPGraphRuntime)
+	{
+		if(nodes[nodeIndex].localALAPSchedule < Integer.MAX_VALUE)
+			return;
+		
+		for(int i = 0; i < windowSize; i++)
+		{
+			if(edges[nodeIndex][i] != -1)
+			{
+				if(graphModel == GraphModel.Fields)
+				{
+					if(nodes[i].ASAPSchedule - edges[nodeIndex][i] < nodes[nodeIndex].localALAPSchedule)
+					{
+						nodes[nodeIndex].localALAPSchedule = nodes[i].ASAPSchedule - edges[nodeIndex][i]; 
+					}
+				}
+				else
+				{
+					if(nodes[i].ASAPSchedule - nodes[nodeIndex].weight - edges[nodeIndex][i] < nodes[nodeIndex].localALAPSchedule)
+					{
+						nodes[nodeIndex].localALAPSchedule = nodes[i].ASAPSchedule - nodes[nodeIndex].weight - edges[nodeIndex][i]; 
+					}
+				}
+			}
+		}
+		
+		if(nodes[nodeIndex].localALAPSchedule == Integer.MAX_VALUE)
+			nodes[nodeIndex].localALAPSchedule = ASAPGraphRuntime;
+	}
+	
+	void computeApportionedSlack()
+	{
+		//looking at memory oriented optimizations
+		
+		switch(containingCore.getCoreConfig().apportioningStrategy)
+		{
+		case None: return;
+		
+		case FixedConstantSlack :
+		{
+			int tempGlobalSlack[] = new int[windowSize];
+			for(int i = 0; i < windowSize; i++)
+			{
+				tempGlobalSlack[i] = nodes[i].globalSlack;
+			}
+			
+			int dataAccessHeirarchyLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
+					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency());
+			
+			for(int i = 0; i < windowSize; i++)
+			{
+				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+				{
+					if(tempGlobalSlack[i] > dataAccessHeirarchyLatency)
+					{
+						nodes[i].apportionedSlack = dataAccessHeirarchyLatency;
+					
+						boolean updated[] = new boolean[windowSize];
+						updated[i] = true;
+						for(int j = i + 1; j < windowSize; j++)
+						{
+							for(int k = i; k < j; k++)
+							{
+								if(edges[k][j] > -1 && updated[k] == true)
+								{
+									tempGlobalSlack[j] -= dataAccessHeirarchyLatency;
+									updated[j] = true;
+								}
+							}
+						}						
+					}
+				}
+			}
+			
+			break;
+		}
+		
+		case FixedEquallyApportioned:
+		{
+			int tempGlobalSlack[] = new int[windowSize];
+			for(int i = 0; i < windowSize; i++)
+			{
+				tempGlobalSlack[i] = nodes[i].globalSlack;
+			}
+			
+			for(int i = 0; i < windowSize; i++)
+			{
+				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
+				{
+					int numLoadsInMaxLoadOutgoingPath = numLoadsInMaxLoadOutgoingPath(i);
+					nodes[i].apportionedSlack = tempGlobalSlack[i] / numLoadsInMaxLoadOutgoingPath;
+					
+					boolean updated[] = new boolean[windowSize];
+					updated[i] = true;
+					for(int j = i + 1; j < windowSize; j++)
+					{
+						for(int k = i; k < j; k++)
+						{
+							if(edges[k][j] > -1 && updated[k] == true)
+							{
+								tempGlobalSlack[j] -= tempGlobalSlack[i] / numLoadsInMaxLoadOutgoingPath;
+								updated[j] = true;
+							}
+						}
+					}
+				}
+			}
+			
+			break;
+		}
+		
+		case Adaptive: /*TODO*/return;
+		}
+	}
+	
+	int numLoadsInMaxLoadOutgoingPath(int nodeIndex)
+	{
+		int numLoads = 0;
+		
+		for(int i = nodeIndex; i < windowSize; i++)
+		{
+			if(edges[nodeIndex][i] > -1)
+			{
+				int numLoadsInThisChildsPath = numLoadsInMaxLoadOutgoingPath(i);
+				if(numLoadsInThisChildsPath > numLoads)
+					numLoads = numLoadsInThisChildsPath;
+			}
+		}
+		
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load)
+		{
+			numLoads += 1;
+		}
+		
+		return numLoads;
+	}
+	
+	public void train(PredictorTable predictorTable)
+	{
+		
+	}
+	
+	public void criticalityDump()
+	{
+		StringBuilder dumpfilename = new StringBuilder();
+		dumpfilename.append(SimulationConfig.outputFileName);
+		dumpfilename.append("_criticalityDump.txt");
+		
+		try {
+			FileWriter f = new FileWriter(dumpfilename.toString());
+			Iterator<Entry<Long, SlackCounters>> it = slackCountsForDump.entrySet().iterator();
+		    while (it.hasNext()) {
+		        Map.Entry<Long, SlackCounters> pair = (Map.Entry<Long, SlackCounters>)it.next();		        
+		        SlackCounters counters = pair.getValue();
+		        f.write((int)pair.getKey().intValue());
+		        f.write("\t");
+		        f.write(counters.numDynamicInstances);
+		        f.write("\t");
+		        for(int i = 0; i < 200; i++)
+		        {
+		        	f.write(counters.globalSlackCounts[i]);
+		        	f.write("\t");
+		        }
+		        for(int i = 0; i < 200; i++)
+		        {
+		        	f.write(counters.localSlackCounts[i]);
+		        	f.write("\t");
+		        }
+		        for(int i = 0; i < 200; i++)
+		        {
+		        	f.write(counters.apportionedSlackCounts[i]);
+		        	f.write("\t");
+		        }
+		        f.write("\n");
+		        
+		        it.remove(); // avoids a ConcurrentModificationException
+		    }
+		    f.close();
+		} catch (IOException e) {
+			System.err.println("criticality dump: file write error");
+		}	
+	}
+	
+	public void graphSnapshot()
+	{
+		StringBuilder graphfilename = new StringBuilder();
+		graphfilename.append(SimulationConfig.outputFileName);
+		graphfilename.append("_graph.dot");
+		
+		try {
+			FileWriter f = new FileWriter(graphfilename.toString());
+			
+			f.write("digraph criticality_graph {\n");
+			
+			for(int i = 0; i < windowSize; i++)
+			{
+				for(int j = 0; j < windowSize; j++)
+				{
+					if(edges[i][j] > -1)
+					{
+						f.write(i);
+						f.write(" -> ");
+						f.write(j);
+						f.write(";\n");
+					}
+				}
+			}
+			
+			for(int i = 0; i < windowSize; i++)
+			{
+				f.write(i);
+				f.write(" [label=\"");
+				f.write(i);
+				f.write(" ");
+				f.write((int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter()));
+				f.write(" ");
+				f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
+				f.write(" ");
+				f.write(nodes[i].globalSlack);
+				f.write("\"");
+				if(nodes[i].globalSlack == 0)
+					f.write("shape=box color=red");
+				f.write("];\n");
+			}
+			
+			f.write("}\n");
+			
+		    f.close();
+		} catch (IOException e) {
+			System.err.println("graph snapshot: file write error");
+		}
+	}
+	
+}
+
+class Node {
+	ReorderBufferEntry robEntry;
+	int weight;
+	
+	int ASAPSchedule;
+	int globalALAPSchedule;
+	int localALAPSchedule;
+	
+	int localSlack;
+	int globalSlack;
+	int apportionedSlack;
+	
+	Node() {
+		robEntry = null;
+		weight = -1;
+		ASAPSchedule = -1;
+		globalALAPSchedule = Integer.MAX_VALUE;
+		localALAPSchedule = Integer.MAX_VALUE;
+		localSlack = -1;
+		globalSlack = -1;
+		apportionedSlack = -1;
+	}
+}
+
+class SlackCounters {
+	//one object per encountered PC
+	int numDynamicInstances;
+	int localSlackCounts[];
+	int globalSlackCounts[];
+	int apportionedSlackCounts[];
+	
+	public SlackCounters() {
+		localSlackCounts = new int[200];
+		globalSlackCounts = new int[200];
+		apportionedSlackCounts = new int[200];
+	}
+}
