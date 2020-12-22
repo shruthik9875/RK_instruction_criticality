@@ -377,7 +377,18 @@ public class Graph {
 		
 		computeApportionedSlack();
 		
-		for(int i = 0; i < windowSize; i++)
+		int startIndex, increment;
+		if(graphModel == GraphModel.Fields)
+		{
+			startIndex = 1;
+			increment = 3;
+		}
+		else
+		{
+			startIndex = 0;
+			increment = 1;
+		}
+		for(int i = startIndex; i < windowSize; i = i + increment)
 		{
 			nodes[i].globalSlack = nodes[i].globalALAPSchedule - nodes[i].ASAPSchedule;
 			nodes[i].localSlack = nodes[i].localALAPSchedule - nodes[i].ASAPSchedule;

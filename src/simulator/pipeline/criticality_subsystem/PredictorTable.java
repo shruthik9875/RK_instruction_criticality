@@ -1,5 +1,7 @@
 package pipeline.criticality_subsystem;
 
+import java.util.Random;
+
 public class PredictorTable {
 
 	CounterModel counterModel;
@@ -7,10 +9,13 @@ public class PredictorTable {
 	int numEntries;
 	int counterWidth;
 	int maxCounterValue;
+	Random randGenerator;
 	
 	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth)
 	{
 		this.counterModel = counterModel;
+		if(counterModel == CounterModel.Probabilistic)
+			randGenerator = new Random();
 		this.numEntries = numEntries;
 		this.counterWidth = counterWidth;
 		this.maxCounterValue = (int)(Math.pow(2, counterWidth) - 1);
@@ -55,7 +60,26 @@ public class PredictorTable {
 		
 		case Probabilistic:
 		{
+			int curCounterValue = table[(int)PC%numEntries];
+			int rand = randGenerator.nextInt(1000);
 			
+			if(increment)
+			{
+				if(curCounterValue < maxCounterValue)
+				{
+					if(rand < 1000 * (maxCounterValue + 1 - curCounterValue)/(maxCounterValue+2))
+						table[(int)PC%numEntries]++;
+				}
+			}
+			else
+			{
+				if(curCounterValue > 0)
+				{
+					if(rand > 1000 * (maxCounterValue + 1 - curCounterValue)/(maxCounterValue+2))
+						table[(int)PC%numEntries]--;
+				}
+			}
+			break;
 		}
 		}
 	}
@@ -82,10 +106,10 @@ public class PredictorTable {
 		
 		case Probabilistic:
 		{
-			
+			return table[(int)PC%numEntries];
 		}
 		}
 		
-		return 0;
+		return -1;
 	}
 }
