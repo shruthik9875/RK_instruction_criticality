@@ -231,8 +231,6 @@ public class ReorderBuffer extends SimulationElement{
 					//{
 					//	PinPointsProcessing.processEndOfSlice();
 					//}
-					if(core.getCoreConfig().criticalityDump)
-						((OutOrderExecutionEngine)core.getExecEngine()).criticalitySubsystem.graph.criticalityDump();
 				}
 				
 				//if store, and if store not yet validated
@@ -245,6 +243,12 @@ public class ReorderBuffer extends SimulationElement{
 				if(firstInstruction.getCISCProgramCounter() != -1)
 				{
 					lastValidIPSeen = firstInstruction.getCISCProgramCounter();
+				}
+				
+				if(ROB[(head+1)%MaxROBSize].getInstruction() != null
+						&& ROB[(head+1)%MaxROBSize].getInstruction().getCISCProgramCounter() == -1)
+				{
+					ROB[(head+1)%MaxROBSize].getInstruction().setCISCProgramCounter(firstInstruction.getCISCProgramCounter());
 				}
 				
 				//branch prediction

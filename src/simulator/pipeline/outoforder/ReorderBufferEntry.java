@@ -275,6 +275,7 @@ public class ReorderBufferEntry {
 		this.FUInstance = source.FUInstance;			//which FU has been assigned
 		this.issueTime = source.issueTime;
 		this.executionCompleteTime = source.executionCompleteTime;
+		this.isMispredictedBranch = source.isMispredictedBranch;
 	}
 
 }

@@ -31,12 +31,12 @@ TDP = 15W
 		<!--Currently we support following (emulator,communication) combinations : -->
 		<!--(pin, sharedMemory), (qemu, sharedMemory), (qemu, network), (none, file)-->
 		<!--(pin,file) combination can be used to collect execution trace of an application in a compressed file-->
-		<EmulatorType>pin</EmulatorType> <!--pin,qemu-->
+		<EmulatorType>none</EmulatorType> <!--pin,qemu-->
 		
 		<!--NOTE only file interface supports the execution of multiple benchmarks inside tejas-->
 		<!--if you are reading the packets from a file, the emulator must be set to none-->
 		<!--multiple benchmarks are specified using arguments to the simulator-->
-		<CommunicationType>sharedMemory</CommunicationType>  <!--file,sharedMemory,network-->
+		<CommunicationType>file</CommunicationType>  <!--file,sharedMemory,network-->
 		
 		<!--We can use tejas as an interface to create a compressed (gzip) trace file using the emulator-->
 		<!--Set this option to true if you want to create a trace file of the benchmark execution-->
@@ -76,9 +76,9 @@ TDP = 15W
 		<Broadcast>false</Broadcast>
 		<pinpointsSim>false</pinpointsSim>
 		<pinpointsFile>/mnt/srishtistr0/scratch/rajshekar/tejas/PinPoints_working_directory/soplex.test.Data/t.sorted</pinpointsFile>
-		<NumInsToIgnore>500000000</NumInsToIgnore>	<!--Ignores these many profilable instructions from the start of the program-->
+		<NumInsToIgnore>00000000</NumInsToIgnore>	<!--Ignores these many profilable instructions from the start of the program-->
 		<subsetSim>true</subsetSim>
-		<subsetSimSize>100000000</subsetSimSize>
+		<subsetSimSize>1000000</subsetSimSize>
 		<markerFunctions>false</markerFunctions>
 		<startSimMarker>add</startSimMarker>
 		<endSimMarker>sub</endSimMarker>
@@ -463,9 +463,9 @@ TDP = 15W
 			<Cache name="L2" nextLevel="L3" type="L2Cache_256K_4"/>
 			
 			<Criticality>
-				<GraphModel>Proposed1</GraphModel>
+				<GraphModel>Fields</GraphModel>
 				<WindowSize>448</WindowSize>
-				<ApportioningStrategy>None</ApportioningStrategy>
+				<ApportioningStrategy>FixedEquallyApportioned</ApportioningStrategy>
 				<CounterModel>UpDown</CounterModel>
 				<CounterWidth>4</CounterWidth>
 				<NumEntriesPredictorTable>16384</NumEntriesPredictorTable>

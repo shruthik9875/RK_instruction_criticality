@@ -2,6 +2,8 @@ package main;
 
 import misc.Error;
 import misc.ShutDownHook;
+import pipeline.outoforder.OutOrderExecutionEngine;
+
 import java.io.IOException;
 import config.CommunicationType;
 import config.EmulatorConfig;
@@ -153,6 +155,9 @@ public class Main {
 
 		Statistics.printAllStatistics(getEmulatorFile(), startTime, endTime);
 		statFileWritten = true;
+		
+		if(ArchitecturalComponent.getCore(0).getCoreConfig().criticalityDump)
+			((OutOrderExecutionEngine)ArchitecturalComponent.getCore(0).getExecEngine()).criticalitySubsystem.graph.criticalityDump();
 		
 		System.out.println("\n\nSimulation completed !!");
 		System.exit(0);
