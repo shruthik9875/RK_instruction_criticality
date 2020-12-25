@@ -823,6 +823,7 @@ public class XMLParser
 				}
 				core.counterWidth = Integer.parseInt(getImmediateString("CounterWidth", criticalityElmnt));
 				core.numEntriesPredictorTable = Integer.parseInt(getImmediateString("NumEntriesPredictorTable", criticalityElmnt));
+				core.counterThreshold = Integer.parseInt(getImmediateString("CounterThreshold", criticalityElmnt));
 				core.criticalityDump = Boolean.parseBoolean(getImmediateString("CriticalityDump", criticalityElmnt));
 				core.graphSnapshot = Boolean.parseBoolean(getImmediateString("GraphSnapshot", criticalityElmnt));
 				

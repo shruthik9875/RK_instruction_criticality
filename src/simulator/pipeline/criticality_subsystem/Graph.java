@@ -302,7 +302,7 @@ public class Graph {
 				
 				//control dependency
 				//TODO Proposed7
-				for(int i = 0; i < insertCounter; i++)
+				for(int i = 0; i < insertCounter-1; i++)
 				{
 					if(nodes[i].robEntry.isMispredictedBranch)
 					{
@@ -662,11 +662,6 @@ public class Graph {
 		}
 		
 		return numLoads;
-	}
-	
-	public void train(PredictorTable predictorTable)
-	{
-		
 	}
 	
 	public void criticalityDump()

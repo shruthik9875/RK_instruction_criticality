@@ -170,6 +170,7 @@ public class CoreConfig
 	public CounterModel counterModel;
 	public int counterWidth;
 	public int numEntriesPredictorTable;
+	public int counterThreshold;
 	public boolean criticalityDump;
 	public boolean graphSnapshot;
 	

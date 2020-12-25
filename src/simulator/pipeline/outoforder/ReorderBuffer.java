@@ -337,10 +337,18 @@ public class ReorderBuffer extends SimulationElement{
 				{
 					execEngine.criticalitySubsystem.graph.computeEdges();
 					execEngine.criticalitySubsystem.graph.computeCriticality();
-					execEngine.criticalitySubsystem.graph.train(execEngine.criticalitySubsystem.predictorTable);
+					execEngine.criticalitySubsystem.train();
 					execEngine.criticalitySubsystem.graph.slideWindow();
 				}
 				execEngine.criticalitySubsystem.graph.insert(first);
+				
+				if(core.getNoOfInstructionsExecuted()%10000 == 0)
+				{
+					System.out.println(firstInstruction.getCISCProgramCounter()
+							 + " : " + execEngine.criticalitySubsystem.predictLocalSlack(firstInstruction.getCISCProgramCounter())
+							 + " : " + execEngine.criticalitySubsystem.predictGlobalSlack(firstInstruction.getCISCProgramCounter())
+							 + " : " + execEngine.criticalitySubsystem.predictApportionedSlack(firstInstruction.getCISCProgramCounter()));
+				}
 				
 				//free ROB entry
 				retireInstructionAtHead();

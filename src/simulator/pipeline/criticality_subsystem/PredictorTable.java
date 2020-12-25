@@ -8,16 +8,18 @@ public class PredictorTable {
 	int table[];
 	int numEntries;
 	int counterWidth;
+	int counterThreshold;
 	int maxCounterValue;
 	Random randGenerator;
 	
-	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth)
+	public PredictorTable(CounterModel counterModel, int numEntries, int counterWidth, int counterThreshold)
 	{
 		this.counterModel = counterModel;
 		if(counterModel == CounterModel.Probabilistic)
 			randGenerator = new Random();
 		this.numEntries = numEntries;
 		this.counterWidth = counterWidth;
+		this.counterThreshold = counterThreshold;
 		this.maxCounterValue = (int)(Math.pow(2, counterWidth) - 1);
 		table = new int[numEntries];
 	}
@@ -90,7 +92,7 @@ public class PredictorTable {
 		{
 		case Fields:
 		{
-			if(table[(int)PC%numEntries] > 8)
+			if(table[(int)PC%numEntries] > counterThreshold)
 				return 1;
 			else
 				return 0;
@@ -98,7 +100,7 @@ public class PredictorTable {
 		
 		case UpDown:
 		{
-			if(table[(int)PC%numEntries] > maxCounterValue/4)
+			if(table[(int)PC%numEntries] > counterThreshold)
 				return 1;
 			else
 				return 0;
