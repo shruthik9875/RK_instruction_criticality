@@ -375,8 +375,6 @@ public class Graph {
 			computeLocalALAPSchedule(i, ASAPGraphRuntime);
 		}
 		
-		computeApportionedSlack();
-		
 		int startIndex, increment;
 		if(graphModel == GraphModel.Fields)
 		{
@@ -392,7 +390,12 @@ public class Graph {
 		{
 			nodes[i].globalSlack = nodes[i].globalALAPSchedule - nodes[i].ASAPSchedule;
 			nodes[i].localSlack = nodes[i].localALAPSchedule - nodes[i].ASAPSchedule;
-			
+		}
+		
+		computeApportionedSlack();
+		
+		for(int i = startIndex; i < windowSize; i = i + increment)
+		{	
 			if(containingCore.getCoreConfig().criticalityDump)
 			{
 				if(slackCountsForDump.containsKey(nodes[i].robEntry.getInstruction().getCISCProgramCounter()) == false)
@@ -523,12 +526,12 @@ public class Graph {
 			}
 		}
 		
-		if(nodes[nodeIndex].globalALAPSchedule == Integer.MAX_VALUE)
+		if(nodes[nodeIndex].localALAPSchedule == Integer.MAX_VALUE)
 		{
 			if(graphModel == GraphModel.Fields)
-				nodes[nodeIndex].globalALAPSchedule = ASAPGraphRuntime;
+				nodes[nodeIndex].localALAPSchedule = ASAPGraphRuntime;
 			else
-				nodes[nodeIndex].globalALAPSchedule = ASAPGraphRuntime - nodes[nodeIndex].weight;
+				nodes[nodeIndex].localALAPSchedule = ASAPGraphRuntime - nodes[nodeIndex].weight;
 		}
 	}
 	
@@ -621,7 +624,7 @@ public class Graph {
 						{
 							if(edges[k][j] > -1 && updated[k] == true)
 							{
-								tempGlobalSlack[j] -= tempGlobalSlack[i] / numLoadsInMaxLoadOutgoingPath;
+								tempGlobalSlack[j] -= nodes[i].apportionedSlack;
 								if(tempGlobalSlack[j] < 0)
 									tempGlobalSlack[j] = 0;
 								updated[j] = true;

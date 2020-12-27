@@ -340,6 +340,8 @@ public class ReorderBuffer extends SimulationElement{
 					execEngine.criticalitySubsystem.train();
 					execEngine.criticalitySubsystem.graph.slideWindow();
 				}
+				if(firstInstruction.getCISCProgramCounter() == -1)
+					firstInstruction.setCISCProgramCounter(lastValidIPSeen);
 				execEngine.criticalitySubsystem.graph.insert(first);
 				
 				if(core.getNoOfInstructionsExecuted()%10000 == 0)
