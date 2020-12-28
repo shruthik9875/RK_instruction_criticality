@@ -407,18 +407,36 @@ public class Graph {
 				
 				SlackCounters counter = slackCountsForDump.get(nodes[i].robEntry.getInstruction().getCISCProgramCounter());
 				counter.numDynamicInstances++;
-				if(nodes[i].globalSlack < 200)
+				if(nodes[i].globalSlack < SlackCounters.counterSize)
 					counter.globalSlackCounts[nodes[i].globalSlack]++;
 				else
-					counter.globalSlackCounts[199]++;
-				if(nodes[i].localSlack < 200)
+					counter.globalSlackCounts[SlackCounters.counterSize-1]++;
+				if(nodes[i].localSlack < SlackCounters.counterSize)
 					counter.localSlackCounts[nodes[i].localSlack]++;
 				else
-					counter.localSlackCounts[199]++;
-				if(nodes[i].apportionedSlack < 200)
+					counter.localSlackCounts[SlackCounters.counterSize-1]++;
+				if(nodes[i].apportionedSlack < SlackCounters.counterSize)
 					counter.apportionedSlackCounts[nodes[i].apportionedSlack]++;
 				else
-					counter.apportionedSlackCounts[199]++;
+					counter.apportionedSlackCounts[SlackCounters.counterSize-1]++;
+			}
+		}
+		
+		//some sanity checks
+		for(int i = startIndex; i < windowSize-1; i = i + increment)
+		{
+			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.loadAGU
+					&& nodes[i].globalSlack < nodes[i+1].globalSlack)
+			{
+				graphSnapshot();
+			}
+		}
+		
+		for(int i = startIndex; i < windowSize-1; i = i + increment)
+		{
+			if(nodes[i].globalSlack < nodes[i].localSlack)
+			{
+				graphSnapshot();
 			}
 		}
 	}
@@ -464,7 +482,7 @@ public class Graph {
 		if(nodes[nodeIndex].globalALAPSchedule < Integer.MAX_VALUE)
 			return;
 		
-		for(int i = windowSize - 1; i >= 0; i--)
+		for(int i = windowSize - 1; i > nodeIndex; i--)
 		{
 			if(edges[nodeIndex][i] != -1)
 			{
@@ -505,7 +523,7 @@ public class Graph {
 		if(nodes[nodeIndex].localALAPSchedule < Integer.MAX_VALUE)
 			return;
 		
-		for(int i = 0; i < windowSize; i++)
+		for(int i = windowSize - 1; i > nodeIndex; i--)
 		{
 			if(edges[nodeIndex][i] != -1)
 			{
@@ -556,8 +574,8 @@ public class Graph {
 				tempGlobalSlack[i] = nodes[i].globalSlack;
 			}
 			
-			int dataAccessHeirarchyLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
-					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency());
+			int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
+					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
 			
 			for(int i = 0; i < windowSize; i++)
 			{
@@ -605,8 +623,8 @@ public class Graph {
 				tempGlobalSlack[i] = nodes[i].globalSlack;
 			}
 			
-			int dataAccessHeirarchyLatency = (int)(containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
-					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency());
+			int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
+					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
 			
 			for(int i = 0; i < windowSize; i++)
 			{
@@ -685,17 +703,17 @@ public class Graph {
 		        f.write("\t");
 		        f.write(String.valueOf(counters.numDynamicInstances));
 		        f.write("\t");
-		        for(int i = 0; i < 200; i++)
+		        for(int i = 0; i < SlackCounters.counterSize; i++)
 		        {
 		        	f.write(String.valueOf(counters.globalSlackCounts[i]));
 		        	f.write("\t");
 		        }
-		        for(int i = 0; i < 200; i++)
+		        for(int i = 0; i < SlackCounters.counterSize; i++)
 		        {
 		        	f.write(String.valueOf(counters.localSlackCounts[i]));
 		        	f.write("\t");
 		        }
-		        for(int i = 0; i < 200; i++)
+		        for(int i = 0; i < SlackCounters.counterSize; i++)
 		        {
 		        	f.write(String.valueOf(counters.apportionedSlackCounts[i]));
 		        	f.write("\t");
@@ -745,7 +763,19 @@ public class Graph {
 				f.write(" ");
 				f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
 				f.write(" ");
+				f.write(String.valueOf(nodes[i].weight));
+				f.write("; ");
+//				f.write(String.valueOf(nodes[i].ASAPSchedule));
+//				f.write(" ");
+//				f.write(String.valueOf(nodes[i].globalALAPSchedule));
+//				f.write(" ");
+//				f.write(String.valueOf(nodes[i].localALAPSchedule));
+//				f.write(" ");
 				f.write(String.valueOf(nodes[i].globalSlack));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].localSlack));
+				f.write(" ");
+				f.write(String.valueOf(nodes[i].apportionedSlack));
 				f.write("\"");
 				if(nodes[i].globalSlack == 0)
 					f.write(" shape=box color=red");
@@ -795,9 +825,11 @@ class SlackCounters {
 	int globalSlackCounts[];
 	int apportionedSlackCounts[];
 	
+	static int counterSize = 1000;
+	
 	public SlackCounters() {
-		localSlackCounts = new int[200];
-		globalSlackCounts = new int[200];
-		apportionedSlackCounts = new int[200];
+		localSlackCounts = new int[counterSize];
+		globalSlackCounts = new int[counterSize];
+		apportionedSlackCounts = new int[counterSize];
 	}
 }
