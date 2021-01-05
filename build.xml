@@ -5,6 +5,7 @@
 	    <property name="jar-dir" value="jars"/>    <!-- directory where the jars are generated -->
 	    <property name="jar-name" value="tejas"/>  <!-- name of the jar -->
 	    <property name="main-class" value="main.Main"/> <!-- path to the main class -->
+<!--	    <property name="PIN-and-file" value="true"/> --> <!-- comment line for file-interface-only; uncomment otherwise -->
 	<!-- ________________________ -->
 
     <property environment="env"/>
@@ -66,7 +67,7 @@
             <arg value="clean"/>
         </exec>
     </target>
-    <target name="build-pin">
+    <target name="build-pin" if="PIN-and-file">
 	    <exec dir="src/emulator/pin" executable="make">
         </exec>
     </target>
