@@ -568,38 +568,24 @@ public class Graph {
 		
 		case FixedConstantSlack :
 		{
-			int tempGlobalSlack[] = new int[windowSize];
-			for(int i = 0; i < windowSize; i++)
-			{
-				tempGlobalSlack[i] = nodes[i].globalSlack;
-			}
-			
 			int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
 					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
 			
-			for(int i = 0; i < windowSize; i++)
+			int startIndex = 0, increment = 1;
+			if(graphModel == GraphModel.Fields)
+			{
+				startIndex = 1;
+				increment = 3;
+			}
+			
+			for(int i = startIndex; i < windowSize; i = i + increment)
 			{
 				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load)
 				{
-					if(tempGlobalSlack[i] > dataAccessHeirarchyLatency)
+					int slackApportionedInMaxSlackApportionedIncomingPath = slackApportionedInMaxSlackApportionedIncomingPath(i);
+					if(nodes[i].globalSlack > dataAccessHeirarchyLatency + slackApportionedInMaxSlackApportionedIncomingPath)
 					{
-						nodes[i].apportionedSlack = dataAccessHeirarchyLatency;
-					
-						boolean updated[] = new boolean[windowSize];
-						updated[i] = true;
-						for(int j = i + 1; j < windowSize; j++)
-						{
-							for(int k = i; k < j; k++)
-							{
-								if(edges[k][j] > -1 && updated[k] == true)
-								{
-									tempGlobalSlack[j] -= dataAccessHeirarchyLatency;
-									if(tempGlobalSlack[j] < 0)
-										tempGlobalSlack[j] = 0;
-									updated[j] = true;
-								}
-							}
-						}						
+						nodes[i].apportionedSlack = dataAccessHeirarchyLatency;						
 					}
 					else
 					{
@@ -617,38 +603,24 @@ public class Graph {
 		
 		case FixedEquallyApportioned:
 		{
-			int tempGlobalSlack[] = new int[windowSize];
-			for(int i = 0; i < windowSize; i++)
-			{
-				tempGlobalSlack[i] = nodes[i].globalSlack;
-			}
 			
 			int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
 					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
 			
-			for(int i = 0; i < windowSize; i++)
+			int startIndex = 0, increment = 1;
+			if(graphModel == GraphModel.Fields)
+			{
+				startIndex = 1;
+				increment = 3;
+			}
+			
+			for(int i = startIndex; i < windowSize; i = i + increment)
 			{
 				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.load
-						&& tempGlobalSlack[i] > dataAccessHeirarchyLatency)
+						&& nodes[i].globalSlack > dataAccessHeirarchyLatency)
 				{
-					int numLoadsInMaxLoadOutgoingPath = numLoadsInMaxLoadOutgoingPath(i);
-					nodes[i].apportionedSlack = tempGlobalSlack[i] / numLoadsInMaxLoadOutgoingPath;
-					
-					boolean updated[] = new boolean[windowSize];
-					updated[i] = true;
-					for(int j = i + 1; j < windowSize; j++)
-					{
-						for(int k = i; k < j; k++)
-						{
-							if(edges[k][j] > -1 && updated[k] == true)
-							{
-								tempGlobalSlack[j] -= nodes[i].apportionedSlack;
-								if(tempGlobalSlack[j] < 0)
-									tempGlobalSlack[j] = 0;
-								updated[j] = true;
-							}
-						}
-					}
+					int numLoadsInMaxLoadPath = numLoadsInMaxLoadOutgoingPath(i) + numLoadsInMaxLoadIncomingPath(i);
+					nodes[i].apportionedSlack = nodes[i].globalSlack / numLoadsInMaxLoadPath;
 				}
 				else
 				{
@@ -667,8 +639,14 @@ public class Graph {
 	{
 		int numLoads = 0;
 		
-		for(int i = nodeIndex; i < windowSize; i++)
+		int increment = 1;
+		if(graphModel == GraphModel.Fields)
 		{
+			increment = 3;
+		}
+		
+		for(int i = nodeIndex; i < windowSize; i = i + increment)
+		{	
 			if(edges[nodeIndex][i] > -1)
 			{
 				int numLoadsInThisChildsPath = numLoadsInMaxLoadOutgoingPath(i);
@@ -683,6 +661,64 @@ public class Graph {
 		}
 		
 		return numLoads;
+	}
+	
+	int numLoadsInMaxLoadIncomingPath(int nodeIndex)
+	{
+		int numLoads = 0;
+		
+		int increment = 1;
+		if(graphModel == GraphModel.Fields)
+		{
+			increment = 3;
+		}
+		
+		for(int i = nodeIndex; i >= 0; i = i - increment)
+		{	
+			if(edges[i][nodeIndex] > -1)
+			{
+				int numLoadsInThisParentsPath = numLoadsInMaxLoadIncomingPath(i);
+				if(numLoadsInThisParentsPath > numLoads)
+					numLoads = numLoadsInThisParentsPath;
+			}
+		}
+		
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load)
+		{
+			numLoads += 1;
+		}
+		
+		return numLoads;
+	}
+	
+	int slackApportionedInMaxSlackApportionedIncomingPath(int nodeIndex)
+	{
+		int slackApportioned = 0;
+		
+		int increment = 1;
+		if(graphModel == GraphModel.Fields)
+		{
+			increment = 3;
+		}
+		
+		for(int i = nodeIndex; i >= 0; i = i - increment)
+		{	
+			if(edges[i][nodeIndex] > -1)
+			{
+				int slackApportionedInMaxSlackApportionedIncomingPath = slackApportionedInMaxSlackApportionedIncomingPath(i);
+				if(slackApportionedInMaxSlackApportionedIncomingPath > slackApportioned)
+					slackApportioned = slackApportionedInMaxSlackApportionedIncomingPath;
+			}
+		}
+		
+		if(nodes[nodeIndex].robEntry.getInstruction().getOperationType() == OperationType.load)
+		{
+			int dataAccessHeirarchyLatency = (int)((containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getLatency()
+					+ containingCore.getExecEngine().getCoreMemorySystem().getL1Cache().getNextLevelCache(0).getLatency())/containingCore.getStepSize());
+			slackApportioned += dataAccessHeirarchyLatency;
+		}
+		
+		return slackApportioned;
 	}
 	
 	public void criticalityDump()
