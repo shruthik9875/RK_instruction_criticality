@@ -417,7 +417,19 @@ public class CriticalitySubsystem {
 	
 	public void train()
 	{
-		for(int i = 0; i < graph.windowSize/2; i++)
+		int startIndex, increment;
+		if(graph.graphModel == GraphModel.Fields)
+		{
+			startIndex = graph.windowSize/2 + 1;
+			increment = 3;
+		}
+		else
+		{
+			startIndex = graph.windowSize/2;
+			increment = 1;
+		}
+		
+		for(int i = startIndex; i < graph.windowSize; i = i + increment)
 		{
 			long PC = graph.nodes[i].robEntry.getInstruction().getCISCProgramCounter();
 			

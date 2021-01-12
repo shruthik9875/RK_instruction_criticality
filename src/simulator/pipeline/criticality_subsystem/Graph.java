@@ -378,12 +378,12 @@ public class Graph {
 		int startIndex, increment;
 		if(graphModel == GraphModel.Fields)
 		{
-			startIndex = 1;
+			startIndex = windowSize/2 + 1;
 			increment = 3;
 		}
 		else
 		{
-			startIndex = 0;
+			startIndex = windowSize;
 			increment = 1;
 		}
 		for(int i = 0; i < windowSize; i = i + 1)
