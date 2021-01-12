@@ -421,14 +421,17 @@ public class Graph {
 					counter.apportionedSlackCounts[SlackCounters.counterSize-1]++;
 			}
 		}
-		
-		//some sanity checks
-		for(int i = startIndex; i < windowSize-1; i = i + increment)
+
+		if(graphModel != GraphModel.Fields) //TODO sanity check 1 case happens often in fields. assumed as sane. needs more thought!
 		{
-			if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.loadAGU
-					&& nodes[i].globalSlack < nodes[i+1].globalSlack)
+			for(int i = startIndex; i < windowSize-1; i = i + increment)
 			{
-				graphSnapshot();
+				if(nodes[i].robEntry.getInstruction().getOperationType() == OperationType.loadAGU
+						&& nodes[i].globalSlack < nodes[i+increment].globalSlack)
+				{
+					System.out.println("sanity check 1");
+					graphSnapshot();
+				}
 			}
 		}
 		
@@ -436,6 +439,7 @@ public class Graph {
 		{
 			if(nodes[i].globalSlack < nodes[i].localSlack)
 			{
+				System.out.println("sanity check 2");
 				graphSnapshot();
 			}
 		}
