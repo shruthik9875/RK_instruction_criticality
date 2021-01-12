@@ -32,15 +32,15 @@ public class PredictorTable {
 		{
 			if(increment)
 			{
-				if(table[(int)PC%numEntries] < maxCounterValue-8)
-					table[(int)PC%numEntries]+=8;
+				if(table[(int)(PC%numEntries)] < maxCounterValue-8)
+					table[(int)(PC%numEntries)]+=8;
 				else
-					table[(int)PC%numEntries] = maxCounterValue;
+					table[(int)(PC%numEntries)] = maxCounterValue;
 			}
 			else
 			{
-				if(table[(int)PC%numEntries] > 0)
-					table[(int)PC%numEntries]--;
+				if(table[(int)(PC%numEntries)] > 0)
+					table[(int)(PC%numEntries)]--;
 			}
 			break;
 		}
@@ -49,20 +49,20 @@ public class PredictorTable {
 		{
 			if(increment)
 			{
-				if(table[(int)PC%numEntries] < maxCounterValue)
-					table[(int)PC%numEntries]++;
+				if(table[(int)(PC%numEntries)] < maxCounterValue)
+					table[(int)(PC%numEntries)]++;
 			}
 			else
 			{
-				if(table[(int)PC%numEntries] > 0)
-					table[(int)PC%numEntries]--;
+				if(table[(int)(PC%numEntries)] > 0)
+					table[(int)(PC%numEntries)]--;
 			}
 			break;
 		}
 		
 		case Probabilistic:
 		{
-			int curCounterValue = table[(int)PC%numEntries];
+			int curCounterValue = table[(int)(PC%numEntries)];
 			int rand = randGenerator.nextInt(1000);
 			
 			if(increment)
@@ -70,7 +70,7 @@ public class PredictorTable {
 				if(curCounterValue < maxCounterValue)
 				{
 					if(rand < 1000 * (maxCounterValue + 1 - curCounterValue)/(maxCounterValue+2))
-						table[(int)PC%numEntries]++;
+						table[(int)(PC%numEntries)]++;
 				}
 			}
 			else
@@ -78,7 +78,7 @@ public class PredictorTable {
 				if(curCounterValue > 0)
 				{
 					if(rand > 1000 * (maxCounterValue + 1 - curCounterValue)/(maxCounterValue+2))
-						table[(int)PC%numEntries]--;
+						table[(int)(PC%numEntries)]--;
 				}
 			}
 			break;
@@ -92,7 +92,7 @@ public class PredictorTable {
 		{
 		case Fields:
 		{
-			if(table[(int)PC%numEntries] > counterThreshold)
+			if(table[(int)(PC%numEntries)] > counterThreshold)
 				return 1;
 			else
 				return 0;
@@ -100,7 +100,7 @@ public class PredictorTable {
 		
 		case UpDown:
 		{
-			if(table[(int)PC%numEntries] > counterThreshold)
+			if(table[(int)(PC%numEntries)] > counterThreshold)
 				return 1;
 			else
 				return 0;
@@ -108,10 +108,11 @@ public class PredictorTable {
 		
 		case Probabilistic:
 		{
-			return table[(int)PC%numEntries];
+			return table[(int)(PC%numEntries)];
 		}
 		}
 		
 		return -1;
 	}
 }
+
