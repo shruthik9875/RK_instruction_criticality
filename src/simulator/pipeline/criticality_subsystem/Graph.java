@@ -386,7 +386,7 @@ public class Graph {
 			startIndex = 0;
 			increment = 1;
 		}
-		for(int i = startIndex; i < windowSize; i = i + increment)
+		for(int i = 0; i < windowSize; i = i + 1)
 		{
 			nodes[i].globalSlack = nodes[i].globalALAPSchedule - nodes[i].ASAPSchedule;
 			nodes[i].localSlack = nodes[i].localALAPSchedule - nodes[i].ASAPSchedule;
@@ -446,7 +446,7 @@ public class Graph {
 		if(nodes[nodeIndex].ASAPSchedule > -1)
 			return;
 		
-		for(int i = 0; i < windowSize; i++)
+		for(int i = 0; i < nodeIndex; i++)
 		{
 			if(edges[i][nodeIndex] != -1)
 			{
@@ -799,7 +799,10 @@ public class Graph {
 				f.write(" ");
 				f.write(nodes[i].robEntry.getInstruction().getOperationType().name());
 				f.write(" ");
-				f.write(String.valueOf(nodes[i].weight));
+				if(graphModel == GraphModel.Fields && i%3 == 1)
+					f.write(String.valueOf((int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize)));
+				else
+					f.write(String.valueOf(nodes[i].weight));
 				f.write("; ");
 //				f.write(String.valueOf(nodes[i].ASAPSchedule));
 //				f.write(" ");
