@@ -33,12 +33,33 @@ public class Graph {
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
 	
+	int startIndex, endIndex, increment;
+	
 	public Graph(GraphModel graphModel, int windowSize, Core containingCore)
 	{
 		this.graphModel = graphModel;
-		this.windowSize = windowSize;
+		
+		this.containingCore = containingCore;
+		this.coreStepSize = containingCore.getStepSize();
+		this.decodeWidth = containingCore.getDecodeWidth();
+		this.commitWidth = containingCore.getRetireWidth();
+		this.iCacheLatency = containingCore.getCoreConfig().getICacheLatency();
+		this.ROBSize = containingCore.getCoreConfig().ROBSize;
+		
 		if(graphModel == GraphModel.Fields)
+		{
 			this.windowSize = 3*windowSize;
+			startIndex = this.windowSize/2 - ROBSize*3/2 + 1;
+			increment = 3;
+			endIndex = this.windowSize/2 + ROBSize*3/2 + 1;
+		}
+		else
+		{
+			this.windowSize = windowSize;
+			startIndex = this.windowSize/2 - ROBSize/2;
+			increment = 1;
+			endIndex = this.windowSize/2 + ROBSize/2;
+		}
 		
 		nodes = new Node[this.windowSize];
 		for(int i = 0; i < this.windowSize; i++)
@@ -80,12 +101,16 @@ public class Graph {
 			}
 		}
 		
-		for(int i = 0; i < windowSize/2; i++)
+		int shiftValue = ROBSize;
+		if(graphModel == GraphModel.Fields)
+			shiftValue = ROBSize*3;
+		
+		for(int i = 0; i < windowSize - shiftValue; i++)
 		{
-			nodes[i].robEntry.copy(nodes[i+windowSize/2].robEntry);
-			nodes[i].weight = nodes[i+windowSize/2].weight;
+			nodes[i].robEntry.copy(nodes[i+shiftValue].robEntry);
+			nodes[i].weight = nodes[i+shiftValue].weight;
 		}
-		insertCounter = windowSize/2;
+		insertCounter = windowSize - shiftValue;
 		
 		for(int i = 0; i < this.windowSize; i++)
 		{
@@ -221,7 +246,7 @@ public class Graph {
 										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
 									))
 						{
-							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
+							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) /*- 1*/;
 						}
 					}
 				}
@@ -394,7 +419,7 @@ public class Graph {
 		
 		computeApportionedSlack();
 		
-		for(int i = startIndex; i < windowSize; i = i + increment)
+		for(int i = startIndex; i < endIndex; i = i + increment)
 		{	
 			if(containingCore.getCoreConfig().criticalityDump)
 			{
@@ -779,21 +804,26 @@ public class Graph {
 			
 			f.write("digraph criticality_graph {\n");
 			
-			for(int i = 0; i < windowSize; i++)
+			for(int i = startIndex; i < endIndex; i++)
 			{
-				for(int j = 0; j < windowSize; j++)
+				for(int j = startIndex; j < endIndex; j++)
 				{
 					if(edges[i][j] > -1)
 					{
 						f.write(String.valueOf(i));
 						f.write(" -> ");
 						f.write(String.valueOf(j));
+						f.write(" [label=\"" + String.valueOf(edges[i][j]) + "\"");
+						if(nodes[i].globalSlack == 0 && nodes[j].globalSlack == 0)
+						{
+							f.write(" ,style=bold, color=red");
+						}
 						f.write(";\n");
 					}
 				}
 			}
 			
-			for(int i = 0; i < windowSize; i++)
+			for(int i = startIndex; i < endIndex; i++)
 			{
 				f.write(String.valueOf(i));
 				f.write(" [label=\"");
@@ -821,7 +851,11 @@ public class Graph {
 				f.write(String.valueOf(nodes[i].apportionedSlack));
 				f.write("\"");
 				if(nodes[i].globalSlack == 0)
-					f.write(" shape=box color=red");
+					f.write(" shape=box ");
+				if(i%3 == 0)
+					f.write(" color=yellow");
+				if(i%3 == 1)
+					f.write(" color=green");
 				f.write("];\n");
 			}
 			

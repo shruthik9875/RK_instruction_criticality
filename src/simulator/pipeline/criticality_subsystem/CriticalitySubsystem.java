@@ -420,12 +420,12 @@ public class CriticalitySubsystem {
 		int startIndex, increment;
 		if(graph.graphModel == GraphModel.Fields)
 		{
-			startIndex = graph.windowSize/2 + 1;
+			startIndex = graph.windowSize - graph.ROBSize*3 + 1;
 			increment = 3;
 		}
 		else
 		{
-			startIndex = graph.windowSize/2;
+			startIndex = graph.windowSize - graph.ROBSize;
 			increment = 1;
 		}
 		
