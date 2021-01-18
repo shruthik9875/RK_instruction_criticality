@@ -33,7 +33,7 @@ public class Graph {
 	HashMap<Long, SlackCounters> slackCountsForDump;
 	int slideCount;
 	
-	int startIndex, endIndex, increment;
+	public int startIndex, endIndex, increment;
 	
 	public Graph(GraphModel graphModel, int windowSize, Core containingCore)
 	{
@@ -49,16 +49,16 @@ public class Graph {
 		if(graphModel == GraphModel.Fields)
 		{
 			this.windowSize = 3*windowSize;
-			startIndex = this.windowSize/2 - ROBSize*3/2 + 1;
+			startIndex = this.windowSize - ROBSize*3 + 1;
 			increment = 3;
-			endIndex = this.windowSize/2 + ROBSize*3/2 + 1;
+			endIndex = this.windowSize;
 		}
 		else
 		{
 			this.windowSize = windowSize;
-			startIndex = this.windowSize/2 - ROBSize/2;
+			startIndex = this.windowSize - ROBSize;
 			increment = 1;
-			endIndex = this.windowSize/2 + ROBSize/2;
+			endIndex = this.windowSize;
 		}
 		
 		nodes = new Node[this.windowSize];
@@ -246,7 +246,7 @@ public class Graph {
 										&& source.getInstruction().getSourceOperand1MemValue() == dest.getInstruction().getSourceOperand1MemValue())
 									))
 						{
-							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) /*- 1*/;
+							edges[i][j] = (int)((nodes[i].robEntry.executionCompleteTime - nodes[i].robEntry.issueTime)/coreStepSize) - 1;
 						}
 					}
 				}
@@ -799,14 +799,18 @@ public class Graph {
 		graphfilename.append(SimulationConfig.outputFileName);
 		graphfilename.append("_graph.gv");
 		
+		int s = startIndex;
+		if(graphModel == GraphModel.Fields)
+			s = s - 1;
+		
 		try {
 			FileWriter f = new FileWriter(graphfilename.toString());
 			
 			f.write("digraph criticality_graph {\n");
 			
-			for(int i = startIndex; i < endIndex; i++)
+			for(int i = s; i < endIndex; i++)
 			{
-				for(int j = startIndex; j < endIndex; j++)
+				for(int j = s; j < endIndex; j++)
 				{
 					if(edges[i][j] > -1)
 					{
@@ -818,16 +822,16 @@ public class Graph {
 						{
 							f.write(" ,style=bold, color=red");
 						}
-						f.write(";\n");
+						f.write("];\n");
 					}
 				}
 			}
 			
-			for(int i = startIndex; i < endIndex; i++)
+			for(int i = s; i < endIndex; i++)
 			{
 				f.write(String.valueOf(i));
 				f.write(" [label=\"");
-				f.write(String.valueOf(i));
+				f.write(String.valueOf(nodes[i].robEntry.getInstruction().getSerialNo()));
 				f.write(" ");
 				f.write(String.format("0x%016X", (int)(nodes[i].robEntry.getInstruction().getCISCProgramCounter())));
 				f.write(" ");
@@ -852,9 +856,9 @@ public class Graph {
 				f.write("\"");
 				if(nodes[i].globalSlack == 0)
 					f.write(" shape=box ");
-				if(i%3 == 0)
+				if(i%3 == 0 && graphModel == GraphModel.Fields)
 					f.write(" color=yellow");
-				if(i%3 == 1)
+				if(i%3 == 1 && graphModel == GraphModel.Fields)
 					f.write(" color=green");
 				f.write("];\n");
 			}

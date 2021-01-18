@@ -29,6 +29,8 @@ public class FetchLogic extends SimulationElement {
 	int fetchWidth;
 	OperationType[] instructionsToBeDropped;
 	boolean sleep;
+	
+	int serialNo;
 
 	public FetchLogic(Core core, OutOrderExecutionEngine execEngine)
 	{
@@ -182,6 +184,7 @@ public class FetchLogic extends SimulationElement {
 			if(!iCacheBuffer.isFull() && execEngine.getCoreMemorySystem().getiCache().isBusy(newInstruction.getCISCProgramCounter())==false)
 			{
 				iCacheBuffer.addToBuffer(inputToPipeline[inputPipeToReadNext].pollFirst());
+				newInstruction.setSerialNo(serialNo++);
 				if(SimulationConfig.detachMemSysInsn == false && newInstruction.getOperationType() != OperationType.inValid)
 				{
 						// The first micro-operation of an instruction has a valid CISC IP. All the subsequent 
