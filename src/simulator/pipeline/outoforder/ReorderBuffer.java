@@ -290,6 +290,7 @@ public class ReorderBuffer extends SimulationElement{
 					{
 						anyMispredictedBranch = true;
 						targetMispredCount++;
+						first.isMispredictedBranch = true;
 					}
 					
 					this.execEngine.getBTB().BTBTrain(lastValidIPSeen, actualTarget);
