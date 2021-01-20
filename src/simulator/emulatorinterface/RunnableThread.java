@@ -204,6 +204,7 @@ public class RunnableThread implements Encoding, Runnable {
 									iNew.setDestinationOperandMemValue(Long.parseLong(splited[i+2]));
 									iNew.setBranchTargetAddress(Long.parseLong(splited[i+3]));
 									iNew.setBranchTaken(Boolean.parseBoolean(splited[i+4]));
+									iNew.setPredicateAndNotExecuted(Boolean.parseBoolean(splited[i+7]));
 									//iNew.setSerialNo(Long.parseLong(splited[i+6]));
 								}
 							}

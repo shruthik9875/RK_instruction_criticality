@@ -410,6 +410,9 @@ public class LSQ extends SimulationElement
 	public void handleAttemptL1Issue(Event event)
 	{
 		LSQEntry lsqEntry = ((LSQEntryContainingEvent)(event)).getLsqEntry();
+		
+		if(lsqEntry.isForwarded())
+			return;
 
 		boolean requestIssued = this.containingMemSys.issueRequestToL1Cache(RequestType.Cache_Read, lsqEntry.getAddr());
 

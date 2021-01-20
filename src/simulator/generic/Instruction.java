@@ -44,11 +44,14 @@ public class Instruction implements Serializable
 	private long serialNo;
 	private int threadID;
 	
+	private boolean isPredicateAndNotExecuted;
+	
 	public Instruction()
 	{
 		this.sourceOperand1 = null;
 		this.sourceOperand2 = null;
 		this.destinationOperand = null;
+		isPredicateAndNotExecuted = false;
 	}
 	
 	public void clear()
@@ -57,6 +60,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = null;
 		this.sourceOperand2 = null;
 		this.destinationOperand = null;
+		isPredicateAndNotExecuted = false;
 	}
 	
 	public Instruction(OperationType type, Operand sourceOperand1,
@@ -66,6 +70,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = sourceOperand1;
 		this.sourceOperand2 = sourceOperand2;
 		this.destinationOperand = destinationOperand;
+		isPredicateAndNotExecuted = false;
 	}
 	
 	private void set(OperationType type, Operand sourceOperand1,
@@ -75,6 +80,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = sourceOperand1;
 		this.sourceOperand2 = sourceOperand2;
 		this.destinationOperand = destinationOperand;
+		isPredicateAndNotExecuted = false;
 	}
 	
 //	/* our clone constructor */
@@ -123,6 +129,8 @@ public class Instruction implements Serializable
 		
 		this.serialNo = sourceInstruction.serialNo;
 		this.threadID = sourceInstruction.threadID;
+		
+		this.isPredicateAndNotExecuted = sourceInstruction.isPredicateAndNotExecuted;
 	}
 	
 	public static Instruction getIntALUInstruction(Operand sourceOperand1, Operand sourceOperand2, Operand destinationOperand)
@@ -492,6 +500,14 @@ public class Instruction implements Serializable
 		this.destinationOperandMemValue = destinationOperandMemValue;
 	}
 	
+	public boolean isPredicateAndNotExecuted() {
+		return isPredicateAndNotExecuted;
+	}
+
+	public void setPredicateAndNotExecuted(boolean isPredicateAndNotExecuted) {
+		this.isPredicateAndNotExecuted = isPredicateAndNotExecuted;
+	}
+	
 	/**
 	 * strInstruction method returns the instruction information in a string.
 	 * @return String describing the instruction
@@ -500,6 +516,7 @@ public class Instruction implements Serializable
 	{
 		return 
 		(
+			String.format("%-20s", "S.No. = " + Long.toString(serialNo)) +
 			String.format("%-20s", "IP = " + Long.toHexString(ciscProgramCounter)) +
 			String.format("%-20s", "Op = " + type) +
 			String.format("%-60s", "srcOp1 = " + sourceOperand1) +
