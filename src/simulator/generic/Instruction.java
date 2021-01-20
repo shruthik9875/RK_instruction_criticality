@@ -44,6 +44,7 @@ public class Instruction implements Serializable
 	private long serialNo;
 	private int threadID;
 	
+	private boolean isPredicate;
 	private boolean isPredicateAndNotExecuted;
 	
 	public Instruction()
@@ -51,6 +52,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = null;
 		this.sourceOperand2 = null;
 		this.destinationOperand = null;
+		isPredicate = false;
 		isPredicateAndNotExecuted = false;
 	}
 	
@@ -60,6 +62,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = null;
 		this.sourceOperand2 = null;
 		this.destinationOperand = null;
+		isPredicate = false;
 		isPredicateAndNotExecuted = false;
 	}
 	
@@ -70,6 +73,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = sourceOperand1;
 		this.sourceOperand2 = sourceOperand2;
 		this.destinationOperand = destinationOperand;
+		isPredicate = false;
 		isPredicateAndNotExecuted = false;
 	}
 	
@@ -80,6 +84,7 @@ public class Instruction implements Serializable
 		this.sourceOperand1 = sourceOperand1;
 		this.sourceOperand2 = sourceOperand2;
 		this.destinationOperand = destinationOperand;
+		isPredicate = false;
 		isPredicateAndNotExecuted = false;
 	}
 	
@@ -130,6 +135,7 @@ public class Instruction implements Serializable
 		this.serialNo = sourceInstruction.serialNo;
 		this.threadID = sourceInstruction.threadID;
 		
+		this.isPredicate = sourceInstruction.isPredicate;
 		this.isPredicateAndNotExecuted = sourceInstruction.isPredicateAndNotExecuted;
 	}
 	
@@ -498,6 +504,14 @@ public class Instruction implements Serializable
 
 	public void setDestinationOperandMemValue(long destinationOperandMemValue) {
 		this.destinationOperandMemValue = destinationOperandMemValue;
+	}
+	
+	public boolean isPredicate() {
+		return isPredicate;
+	}
+
+	public void setPredicate(boolean isPredicate) {
+		this.isPredicate = isPredicate;
 	}
 	
 	public boolean isPredicateAndNotExecuted() {
