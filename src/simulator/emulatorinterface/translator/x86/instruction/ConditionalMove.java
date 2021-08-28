@@ -44,7 +44,13 @@ public class ConditionalMove implements X86StaticInstructionHandler
 			(operand2.isIntegerRegisterOperand() || operand2.isImmediateOperand()) &&
 		    (operand3==null))
 		{
-			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand2, Registers.getEFlagsRegister(), operand1));
+			Operand temp = Registers.getTempIntReg(tempRegisterNum);
+			Instruction newInstruction1 = Instruction.getIntALUInstruction(Registers.getEFlagsRegister(), operand1, temp);
+			newInstruction1.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction1);
+			Instruction newInstruction2 = Instruction.getIntALUInstruction(operand2, temp, operand1);
+			newInstruction2.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction2);
 		}
 		
 		//if operand1 = register and operand2 = memory - load
@@ -52,8 +58,14 @@ public class ConditionalMove implements X86StaticInstructionHandler
 				 operand2.isMemoryOperand() && 
 				 operand3==null)
 		{
+			Operand temp = Registers.getTempIntReg(tempRegisterNum);
+			Instruction newInstruction1 = Instruction.getIntALUInstruction(Registers.getEFlagsRegister(), operand1, temp);
+			newInstruction1.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction1);
 			Operand sourceOperand = OperandTranslator.processSourceMemoryOperand(operand2, instructionArrayList, tempRegisterNum, true);
-			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(sourceOperand, Registers.getEFlagsRegister(), operand1));
+			Instruction newInstruction2 = Instruction.getIntALUInstruction(sourceOperand, temp, operand1);
+			newInstruction2.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction2);
 		}
 		
 //		//if operand1 = memory and operand2 = memory - store

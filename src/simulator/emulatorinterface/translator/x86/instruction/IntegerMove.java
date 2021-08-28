@@ -40,7 +40,7 @@ public class IntegerMove implements X86StaticInstructionHandler
 	{
 		//if operand1 is a register and operand2 is a register/immediate, we will use normal move operation
 		if( (operand1.isIntegerRegisterOperand() || operand1.isFloatRegisterOperand()) &&
-			(operand2.isIntegerRegisterOperand() || operand1.isFloatRegisterOperand() || operand2.isImmediateOperand()) &&
+			(operand2.isIntegerRegisterOperand() || operand2.isFloatRegisterOperand() || operand2.isImmediateOperand()) &&
 		    (operand3==null))
 		{
 			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(operand2, null, operand1));

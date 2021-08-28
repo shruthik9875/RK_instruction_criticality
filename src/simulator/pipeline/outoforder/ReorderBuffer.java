@@ -480,7 +480,7 @@ public class ReorderBuffer extends SimulationElement{
             else bw.write(" null null null");
             bw.write(" "+tmp.getSourceOperand1MemValue()+" "+
             tmp.getSourceOperand2MemValue()+" "+tmp.getDestinationOperandMemValue()+" "+
-            tmp.getBranchTargetAddress()+" "+tmp.isBranchTaken()+" "+tmp.getThreadID()+" "+tmp.getSerialNo()+"\n");
+            tmp.getBranchTargetAddress()+" "+tmp.isBranchTaken()+" "+tmp.getThreadID()+" "+tmp.getSerialNo()+" "+tmp.isPredicate()+" "+tmp.isPredicateAndNotExecuted()+"\n");
         }
 		catch(Exception e)
 		{

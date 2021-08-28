@@ -25,6 +25,7 @@ package emulatorinterface.translator.x86.instruction;
 
 import emulatorinterface.translator.InvalidInstructionException;
 import emulatorinterface.translator.x86.operand.OperandTranslator;
+import emulatorinterface.translator.x86.registers.Registers;
 import emulatorinterface.translator.x86.registers.TempRegisterNum;
 import generic.Instruction;
 import generic.Operand;
@@ -66,10 +67,15 @@ public class FMA implements X86StaticInstructionHandler
 			(operand1.isFloatRegisterOperand()) &&
 			(operand2 == null || operand2.isImmediateOperand() || operand2.isFloatRegisterOperand() || operand2.isMemoryOperand()) &&
 			(operand3 == null || operand3.isImmediateOperand() || operand3.isFloatRegisterOperand() || operand3.isMemoryOperand()))
-		{
-			Operand srcOpnd1, srcOpnd2, destOpnd;
+		{	
+			/*
+			 * FMA type instructions have 3 source operands
+			 * VISA supports only 2 source operands
+			 * introducing an intALU and an intermediate result to get the approximate effect
+			 */
+			Operand srcOpnd1, srcOpnd2, srcOpnd3, destOpnd;
 			
-			srcOpnd1 = operand2;
+			srcOpnd1 = operand1;
 			
 			if(operand3.isMemoryOperand())
 			{
@@ -79,10 +85,14 @@ public class FMA implements X86StaticInstructionHandler
 			{
 				srcOpnd2 = operand3;
 			}
+			Operand intermediateResult = Registers.getTempIntReg(tempRegisterNum);
 			
+			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(srcOpnd1, srcOpnd2, intermediateResult));
+			
+			srcOpnd3 = operand2;			
 			destOpnd = operand1;
 			
-			instructionArrayList.appendInstruction(Instruction.getFMA(srcOpnd1, srcOpnd2, destOpnd));
+			instructionArrayList.appendInstruction(Instruction.getFMA(intermediateResult, srcOpnd3, destOpnd));
 		}
 		
 		else

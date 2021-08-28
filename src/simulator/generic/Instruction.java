@@ -358,7 +358,7 @@ public class Instruction implements Serializable
 			Operand sourceOperand2, Operand destinationOperand)
 	{
 		Instruction ins = CustomObjectPool.getInstructionPool().borrowObject();
-		ins.set(OperationType.LEA, sourceOperand1, null,
+		ins.set(OperationType.LEA, sourceOperand1, sourceOperand2,
 				destinationOperand);
 		return ins;
 	}

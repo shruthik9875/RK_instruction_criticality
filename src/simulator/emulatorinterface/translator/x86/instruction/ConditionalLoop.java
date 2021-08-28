@@ -41,16 +41,20 @@ public class ConditionalLoop implements X86StaticInstructionHandler
 			Operand counterRegister = Registers.getCounterRegister();
 
 			//cx=cx-1
-			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(counterRegister,
-					Registers.getEFlagsRegister(), counterRegister));
+			Instruction newInstruction1 = Instruction.getIntALUInstruction(counterRegister,
+					Registers.getEFlagsRegister(), counterRegister);
+			newInstruction1.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction1);
 			
 			//Perform a conditional jump
-			instructionArrayList.appendInstruction(Instruction.getBranchInstruction(operand1, Registers.getEFlagsRegister()));
+			Instruction newInstruction2 = Instruction.getBranchInstruction(operand1, Registers.getEFlagsRegister());
+			newInstruction2.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction2);
 		}
 		
 		else
 		{
-			misc.Error.invalidOperation("Loop", operand1, operand2, operand3);
+			misc.Error.invalidOperation("Conditional Loop", operand1, operand2, operand3);
 		}
 	}
 }

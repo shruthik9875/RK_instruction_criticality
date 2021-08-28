@@ -40,7 +40,7 @@ public class FloatMove implements X86StaticInstructionHandler
 	{
 		//if operand1 is a register and operand2 is a register/immediate, we will use normal move operation
 		if( (operand1.isIntegerRegisterOperand() || operand1.isFloatRegisterOperand()) &&
-			(operand2.isIntegerRegisterOperand() || operand1.isFloatRegisterOperand() || operand2.isImmediateOperand()) &&
+			(operand2.isIntegerRegisterOperand() || operand2.isFloatRegisterOperand() || operand2.isImmediateOperand()) &&
 		    (operand3==null))
 		{
 			instructionArrayList.appendInstruction(Instruction.getFloatingPointALU(operand2, null, operand1));
@@ -64,6 +64,12 @@ public class FloatMove implements X86StaticInstructionHandler
 		{
 			OperandTranslator.processDestinationMemoryOperand(operand2, operand1, instructionArrayList, tempRegisterNum);
 		}
+        
+		else if(operand1.isFloatRegisterOperand() && operand2.isFloatRegisterOperand() && operand3.isFloatRegisterOperand())
+		{
+			instructionArrayList.appendInstruction(Instruction.getFloatingPointALU(operand2, operand3, operand1));
+		}
+
 		
 		//TODO I doubt if this is a valid instruction !! Anyways found this in an object-code
 		//operand1 can be a data-stored in memory and operand2 can be immediate/register.

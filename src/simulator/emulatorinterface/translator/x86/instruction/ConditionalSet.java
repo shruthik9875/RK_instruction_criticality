@@ -18,14 +18,18 @@ public class ConditionalSet implements X86StaticInstructionHandler
 		if((operand1.isIntegerRegisterOperand()) && 
 				operand2==null && operand3==null)
 		{
-			instructionArrayList.appendInstruction(Instruction.getIntALUInstruction(Registers.getEFlagsRegister(), 
-					Operand.getImmediateOperand(), operand1));
+			Instruction newInstruction = Instruction.getIntALUInstruction(Registers.getEFlagsRegister(), 
+					operand1, operand1);
+			newInstruction.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction);
 		}
 		
 		else if(operand1.isMemoryOperand())
 		{
-			instructionArrayList.appendInstruction(Instruction.getStoreInstruction(operand1, 
-					Registers.getEFlagsRegister()));
+			Instruction newInstruction = Instruction.getStoreInstruction(operand1, 
+					Registers.getEFlagsRegister());
+			newInstruction.setPredicate(true);
+			instructionArrayList.appendInstruction(newInstruction);
 		}
 		
 		else
